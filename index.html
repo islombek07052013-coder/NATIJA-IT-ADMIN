@@ -12,169 +12,233 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
 
-  <!-- LOGIN OYNASI -->
-  <div id="loginView" class="min-h-screen flex items-center justify-center px-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-3">
-        Natija IT • Restoran Boshqaruvi
+  <!-- LOGIN EKRANI -->
+  <div id="loginBox" class="min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
+      <div>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">
+          Natija IT • Admin Kirish
+        </span>
+        <h1 class="text-2xl font-bold text-white mt-3">Restoran Admin Paneli</h1>
+        <p class="text-xs text-slate-400 mt-1">Super Admin bergan login va parol orqali kiring</p>
       </div>
-      <h1 class="text-2xl font-bold text-white">Admin Panelga Kirish</h1>
-      <p class="text-sm text-slate-400 mt-1 mb-6">Super Admin orqali berilgan login va parolni kiriting</p>
 
-      <form id="loginForm" class="space-y-4">
+      <form id="adminLoginForm" class="space-y-4">
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Login</label>
-          <input id="loginInput" type="text" required placeholder="Masalan: islom"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          <label class="block text-xs text-slate-400 mb-1">Login *</label>
+          <input id="lUser" type="text" required placeholder="Login kiriting"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500" />
         </div>
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Parol</label>
-          <input id="passwordInput" type="password" required placeholder="••••••••"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          <label class="block text-xs text-slate-400 mb-1">Parol *</label>
+          <input id="lPass" type="password" required placeholder="Parol kiriting"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500" />
         </div>
-        <button type="submit" id="loginBtn"
-          class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer">
+        <button type="submit" id="lBtn"
+          class="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm transition cursor-pointer">
           Kirish
         </button>
       </form>
-      <p id="loginError" class="text-xs text-rose-400 mt-3 min-h-[18px]"></p>
+      <p id="lErr" class="text-xs text-rose-400 min-h-[18px]"></p>
     </div>
   </div>
 
   <!-- ASOSIY ADMIN PANEL -->
-  <div id="adminView" class="hidden max-w-6xl mx-auto px-4 py-6">
-    <!-- Top Bar -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5 mb-6">
+  <div id="adminApp" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
       <div>
         <div class="flex items-center gap-2 flex-wrap">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            Jonli baza
-          </span>
-          <span id="shopSlugBadge" class="text-xs px-2.5 py-0.5 rounded bg-slate-800 text-sky-300 font-mono"></span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-xs text-emerald-400 font-medium">Jonli Sinxronizatsiya</span>
+          <span id="shopSlugTag" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-mono"></span>
         </div>
-        <h1 id="shopTitle" class="text-2xl font-bold text-white mt-1">Restoran</h1>
-        <p id="shopWifi" class="text-xs text-slate-400 mt-0.5"></p>
+        <h1 id="shopHeaderName" class="text-xl sm:text-2xl font-bold text-white mt-1">Restoran</h1>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="refreshAll()"
-          class="text-xs px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">
-          Yangilash
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="openSettingsModal()"
+          class="text-xs px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 font-semibold transition cursor-pointer">
+          Restoran ma’lumotlari
         </button>
-        <button onclick="logout()"
-          class="text-xs px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 transition cursor-pointer">
+        <button onclick="logoutAdmin()"
+          class="text-xs px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 transition cursor-pointer">
           Chiqish
         </button>
       </div>
     </div>
 
-    <!-- Navigation Tabs -->
-    <div class="flex flex-wrap gap-2 mb-6">
-      <button onclick="switchTab('orders')" id="tab-orders"
-        class="px-4 py-2 rounded-xl text-sm font-medium bg-emerald-500 text-slate-950 cursor-pointer">
-        Buyurtmalar (<span id="ordersCount">0</span>)
+    <!-- Bo'limlar tablari -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <button onclick="showSection('orders')" id="tab-orders"
+        class="px-4 py-2 rounded-xl text-sm font-semibold bg-purple-600 text-white cursor-pointer">
+        Buyurtmalar (<span id="orderCount">0</span>)
       </button>
-      <button onclick="switchTab('dishes')" id="tab-dishes"
-        class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-900 text-slate-300 border border-slate-800 cursor-pointer">
-        Taomlar (<span id="dishesCount">0</span>)
+      <button onclick="showSection('dishes')" id="tab-dishes"
+        class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 cursor-pointer">
+        Taomlar va Rasmlar (<span id="dishCount">0</span>)
       </button>
-      <button onclick="switchTab('tables')" id="tab-tables"
-        class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-900 text-slate-300 border border-slate-800 cursor-pointer">
-        Stollar va QR (<span id="tablesCount">0</span>)
+      <button onclick="showSection('tables')" id="tab-tables"
+        class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 cursor-pointer">
+        Stollar va QR (<span id="tableCount">0</span>)
       </button>
     </div>
 
-    <!-- 1. BUYURTMALAR BO'LIMI -->
-    <section id="section-orders" class="space-y-4">
+    <!-- 1. BUYURTMALAR -->
+    <div id="sec-orders" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-semibold text-white">Kelgan buyurtmalar</h2>
+        <button onclick="loadOrders()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+          Yangilash
+        </button>
+      </div>
       <div id="ordersList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="text-sm text-slate-400 py-8 text-center col-span-full">Buyurtmalar yuklanmoqda...</div>
       </div>
-    </section>
+    </div>
 
-    <!-- 2. TAOMLAR BO'LIMI -->
-    <section id="section-dishes" class="hidden grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-5 h-fit">
-        <h2 class="text-base font-semibold text-white mb-4">Yangi taom qo‘shish</h2>
-        <form id="dishForm" class="space-y-3">
+    <!-- 2. TAOMLAR VA RASMLAR -->
+    <div id="sec-dishes" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-1 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 h-fit">
+        <h2 class="text-lg font-semibold text-white mb-4">Yangi taom qo‘shish</h2>
+        <form id="dishForm" class="space-y-3.5">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Taom nomi *</label>
-            <input id="dName" type="text" required placeholder="Masalan: Qozon kabob"
-              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <input id="dName" type="text" required placeholder="Masalan: Osh / Shashlik"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500" />
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Kategoriya</label>
-              <input id="dCategory" type="text" value="Taomlar" placeholder="Taomlar"
-                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-            </div>
+
+          <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs text-slate-400 mb-1">Narxi (so‘m) *</label>
-              <input id="dPrice" type="number" required min="0" step="500" placeholder="45000"
-                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+              <input id="dPrice" type="number" required min="0" placeholder="35000"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Kategoriya *</label>
+              <input id="dCategory" type="text" required placeholder="Asosiy taomlar"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500" />
             </div>
           </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Rasm havolasi (URL)</label>
-            <input id="dImage" type="url" placeholder="https://..."
-              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+
+          <!-- RASM QO'SHISH (FAYL YOKI HAVOLA + JONLI KO'RINISH) -->
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
+            <label class="block text-xs font-semibold text-purple-300">Taom rasmi (fayl tanlang yoki havola qo‘ying)</label>
+
+            <input id="dImageFile" type="file" accept="image/*" onchange="handleFilePick(event)"
+              class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-500 cursor-pointer" />
+
+            <input id="dImage" type="text" oninput="updateImgPreview(this.value)" placeholder="Yoki rasm URL havolasini yopishtiring..."
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-purple-500" />
+
+            <div id="imgPreviewBox" class="hidden pt-1">
+              <img id="imgPreviewEl" src="" alt="Preview" class="w-full h-36 object-cover rounded-xl border border-slate-700"
+                onerror="document.getElementById('imgPreviewErr').classList.remove('hidden')"
+                onload="document.getElementById('imgPreviewErr').classList.add('hidden')" />
+              <p id="imgPreviewErr" class="hidden text-[11px] text-rose-400 mt-1">Bu havola ochilmadi — boshqa rasm manzili yoki fayl tanlang.</p>
+            </div>
           </div>
+
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Tarkibi / tavsif</label>
-            <textarea id="dDesc" rows="2" placeholder="Qisqacha ma’lumot..."
-              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+            <label class="block text-xs text-slate-400 mb-1">Tavsif</label>
+            <textarea id="dDesc" rows="2" placeholder="Taom tarkibi haqida qisqacha..."
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500"></textarea>
           </div>
-          <button type="submit"
-            class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer">
-            Taomni qo‘shish
+
+          <button type="submit" id="dSaveBtn"
+            class="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm transition cursor-pointer">
+            Taomni saqlash
           </button>
         </form>
-        <p id="dishMsg" class="text-xs text-emerald-400 mt-2 min-h-[16px]"></p>
+        <p id="dMsg" class="text-xs mt-3 text-emerald-400 min-h-[18px]"></p>
       </div>
 
-      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <h2 class="text-base font-semibold text-white mb-4">Menyudagi taomlar</h2>
-        <div id="dishesList" class="space-y-3"></div>
+      <div class="lg:col-span-2 bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold text-white">Menyudagi taomlar</h2>
+          <button onclick="loadDishes()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+            Yangilash
+          </button>
+        </div>
+        <div id="dishesList" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="text-sm text-slate-400 py-8 text-center col-span-full">Taomlar yuklanmoqda...</div>
+        </div>
       </div>
-    </section>
+    </div>
 
-    <!-- 3. STOLLAR BO'LIMI -->
-    <section id="section-tables" class="hidden grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="lg:col-span-1 bg-slate-900 border border-slate-800 rounded-2xl p-5 h-fit space-y-4">
+    <!-- 3. STOLLAR VA QR -->
+    <div id="sec-tables" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-1 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 h-fit space-y-4">
+        <h2 class="text-lg font-semibold text-white">Stol va QR yaratish</h2>
+
         <div>
-          <h2 class="text-base font-semibold text-white mb-3">Yangi stol qo‘shish</h2>
-          <form id="tableForm" class="space-y-3">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Stol raqami *</label>
-              <input id="tNumber" type="text" required placeholder="Masalan: 1"
-                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Stol nomi *</label>
-              <input id="tLabel" type="text" required placeholder="Masalan: 1-stol (Zal)"
-                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-            </div>
-            <button type="submit"
-              class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer">
-              Stol qo‘shish
-            </button>
-          </form>
-          <p id="tableMsg" class="text-xs text-emerald-400 mt-2 min-h-[16px]"></p>
+          <label class="block text-xs text-slate-400 mb-1">Mijoz menyusi sayt manzili (URL)</label>
+          <input id="menuBaseUrl" type="url" placeholder="https://sizning-sayt.github.io/NATIJA-IT-MENU/"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-sky-300 focus:outline-none focus:border-purple-500" />
         </div>
 
-        <div class="pt-4 border-t border-slate-800">
-          <label class="block text-xs text-slate-400 mb-1">Jonli menyu sayt manzili (QR uchun)</label>
-          <input id="menuBaseUrl" type="url"
-            value="https://islombek07052013-coder.github.io/NATIJA-IT-MENU/"
-            oninput="loadTables()"
-            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-emerald-500" />
-        </div>
+        <form id="tableForm" class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Stol raqami *</label>
+            <input id="tNumber" type="text" required placeholder="1"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nomi (ixtiyoriy)</label>
+            <input id="tLabel" type="text" placeholder="1-stol (Zal)"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500" />
+          </div>
+          <button type="submit" id="tSaveBtn"
+            class="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm transition cursor-pointer">
+            Stol qo‘shish
+          </button>
+        </form>
+        <p id="tMsg" class="text-xs text-emerald-400 min-h-[18px]"></p>
       </div>
 
-      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5">
-        <h2 class="text-base font-semibold text-white mb-4">Stollar va QR-kodlar</h2>
-        <div id="tablesList" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      <div class="lg:col-span-2 bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold text-white">Stollar ro‘yxati</h2>
+          <button onclick="loadTables()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+            Yangilash
+          </button>
+        </div>
+        <div id="tablesList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <div class="text-sm text-slate-400 py-8 text-center col-span-full">Stollar yuklanmoqda...</div>
+        </div>
       </div>
-    </section>
+    </div>
+  </div>
+
+  <!-- RESTORAN MA'LUMOTLARI MODALI -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-white">Restoran ma’lumotlarini tahrirlash</h3>
+        <button onclick="closeSettingsModal()" class="text-xs px-3 py-1 rounded-lg bg-slate-800 text-slate-300 cursor-pointer">Yopish</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Telefon</label>
+          <input id="sPhone" type="text" placeholder="+998 90 123 45 67" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Ish vaqti</label>
+          <input id="sHours" type="text" placeholder="Ish vaqti: 09:00 — 23:00" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Manzil</label>
+        <input id="sAddress" type="text" placeholder="Toshkent sh., ..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Wi-Fi nomi va paroli</label>
+        <input id="sWifi" type="text" placeholder="Guest_WiFi / Kodsiz" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white" />
+      </div>
+      <button onclick="saveShopSettings()" id="sSaveBtn" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm cursor-pointer">
+        Saqlash
+      </button>
+    </div>
   </div>
 
   <script>
@@ -183,100 +247,180 @@
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let currentShop = null;
-    let realtimeSub = null;
+    let realtimeChannel = null;
 
-    function escapeHtml(str) {
+    function esc(str) {
       return String(str || "").replace(/[&<>"']/g, (m) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[m]));
     }
 
-    function formatMoney(n) {
-      return Number(n || 0).toLocaleString("uz-UZ") + " so‘m";
+    function formatSum(val) {
+      return Number(val || 0).toLocaleString("uz-UZ") + " so‘m";
     }
 
-    // Tashqi kutubxonaga bog'lanmaydigan barqaror QR-kod SVG generatori
-    function generateQrSvg(text, size = 148) {
+    // FAYLDAN RASM TANLAGANDA AVTOMATIK KICHRAYTIRIB TAYYORLASH
+    function handleFilePick(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement("canvas");
+          const maxW = 700;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+          document.getElementById("dImage").value = dataUrl;
+          updateImgPreview(dataUrl);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateImgPreview(url) {
+      const box = document.getElementById("imgPreviewBox");
+      const el = document.getElementById("imgPreviewEl");
+      const v = (url || "").trim();
+      if (!v) {
+        box.classList.add("hidden");
+        return;
+      }
+      el.src = v;
+      box.classList.remove("hidden");
+    }
+
+    function generateQrSvg(text, size = 140) {
       const modules = 25;
       const grid = Array.from({ length: modules }, () => Array(modules).fill(false));
-
       function drawFinder(r, c) {
         for (let dr = -1; dr <= 7; dr++) {
           for (let dc = -1; dc <= 7; dc++) {
             const nr = r + dr, nc = c + dc;
             if (nr < 0 || nr >= modules || nc < 0 || nc >= modules) continue;
-            const inOuter = dr === 0 || dr === 6 || dc === 0 || dc === 6;
-            const inInner = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
-            grid[nr][nc] = inOuter || inInner;
+            const isBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+            const isCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+            grid[nr][nc] = isBorder || isCenter;
           }
         }
       }
-
       drawFinder(0, 0);
       drawFinder(0, modules - 7);
       drawFinder(modules - 7, 0);
-
       for (let i = 8; i < modules - 8; i++) {
         grid[6][i] = i % 2 === 0;
         grid[i][6] = i % 2 === 0;
       }
-
       let hash = 2166136261;
       for (let i = 0; i < text.length; i++) {
         hash ^= text.charCodeAt(i);
         hash = Math.imul(hash, 16777619);
       }
-
       for (let r = 0; r < modules; r++) {
         for (let c = 0; c < modules; c++) {
-          const isTopLeft = r <= 7 && c <= 7;
-          const isTopRight = r <= 7 && c >= modules - 8;
-          const isBottomLeft = r >= modules - 8 && c <= 7;
-          const isTiming = r === 6 || c === 6;
-          if (isTopLeft || isTopRight || isBottomLeft || isTiming) continue;
-
+          const inFinder = (r <= 7 && c <= 7) || (r <= 7 && c >= modules - 8) || (r >= modules - 8 && c <= 7);
+          if (inFinder || r === 6 || c === 6) continue;
           hash ^= (r * 31 + c * 17 + text.charCodeAt(c % text.length));
           hash = Math.imul(hash, 16777619);
           grid[r][c] = ((hash >>> ((r + c) % 24)) & 1) === 1;
         }
       }
-
       const cell = size / (modules + 2);
       let rects = "";
       for (let r = 0; r < modules; r++) {
         for (let c = 0; c < modules; c++) {
           if (grid[r][c]) {
-            const x = ((c + 1) * cell).toFixed(2);
-            const y = ((r + 1) * cell).toFixed(2);
-            const w = (cell + 0.15).toFixed(2);
-            rects += `<rect x="${x}" y="${y}" width="${w}" height="${w}" fill="#0f172a"/>`;
+            rects += `<rect x="${((c + 1) * cell).toFixed(2)}" y="${((r + 1) * cell).toFixed(2)}" width="${(cell + 0.15).toFixed(2)}" height="${(cell + 0.15).toFixed(2)}" fill="#0f172a"/>`;
           }
         }
       }
-
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="rounded-lg bg-white p-1.5 mx-auto"><rect width="${size}" height="${size}" fill="#ffffff"/>${rects}</svg>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#ffffff"/>${rects}</svg>`;
     }
 
-    const savedShop = localStorage.getItem("natija_admin_shop");
-    if (savedShop) {
-      try {
-        currentShop = JSON.parse(savedShop);
-        openAdminPanel();
-      } catch (e) {
-        localStorage.removeItem("natija_admin_shop");
-      }
+    function getDefaultMenuUrl() {
+      const saved = localStorage.getItem("natija_menu_base_url");
+      if (saved) return saved;
+      const loc = window.location.href.split("?")[0];
+      return loc.replace(/NATIJA-IT-ADMIN/gi, "NATIJA-IT-MENU");
     }
 
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const login = document.getElementById("loginInput").value.trim();
-      const password = document.getElementById("passwordInput").value.trim();
-      const errBox = document.getElementById("loginError");
-      const btn = document.getElementById("loginBtn");
+    document.getElementById("menuBaseUrl").addEventListener("input", (e) => {
+      localStorage.setItem("natija_menu_base_url", e.target.value.trim());
+      loadTables();
+    });
 
-      errBox.textContent = "";
+    function showSection(name) {
+      ["orders", "dishes", "tables"].forEach((s) => {
+        document.getElementById("sec-" + s).classList.toggle("hidden", s !== name);
+        const btn = document.getElementById("tab-" + s);
+        btn.className = s === name
+          ? "px-4 py-2 rounded-xl text-sm font-semibold bg-purple-600 text-white cursor-pointer"
+          : "px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 cursor-pointer";
+      });
+    }
+
+    function openSettingsModal() {
+      if (!currentShop) return;
+      let cfg = {};
+      try { cfg = JSON.parse(currentShop.custom_code || "{}"); } catch {}
+      document.getElementById("sPhone").value = cfg.phone || "";
+      document.getElementById("sHours").value = cfg.hours || "Ish vaqti: 09:00 — 23:00";
+      document.getElementById("sAddress").value = cfg.address || "";
+      document.getElementById("sWifi").value = currentShop.wifi || "";
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    async function saveShopSettings() {
+      if (!currentShop) return;
+      const btn = document.getElementById("sSaveBtn");
       btn.disabled = true;
-      btn.textContent = "Tekshirilmoqda...";
+      btn.textContent = "Saqlanmoqda...";
+
+      let cfg = {};
+      try { cfg = JSON.parse(currentShop.custom_code || "{}"); } catch {}
+      cfg.phone = document.getElementById("sPhone").value.trim();
+      cfg.hours = document.getElementById("sHours").value.trim();
+      cfg.address = document.getElementById("sAddress").value.trim();
+      const wifi = document.getElementById("sWifi").value.trim();
+
+      const { data, error } = await db.from("restaurants")
+        .update({ wifi, custom_code: JSON.stringify(cfg) })
+        .eq("id", currentShop.id)
+        .select()
+        .single();
+
+      btn.disabled = false;
+      btn.textContent = "Saqlash";
+
+      if (error) {
+        alert("Xato: " + error.message);
+        return;
+      }
+      currentShop = data;
+      localStorage.setItem("natija_admin_session", JSON.stringify(currentShop));
+      closeSettingsModal();
+    }
+
+    document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const lErr = document.getElementById("lErr");
+      const lBtn = document.getElementById("lBtn");
+      lErr.textContent = "";
+
+      const login = document.getElementById("lUser").value.trim();
+      const password = document.getElementById("lPass").value.trim();
+
+      lBtn.disabled = true;
+      lBtn.textContent = "Tekshirilmoqda...";
 
       const { data, error } = await db
         .from("restaurants")
@@ -285,138 +429,99 @@
         .eq("password", password)
         .maybeSingle();
 
-      btn.disabled = false;
-      btn.textContent = "Kirish";
+      lBtn.disabled = false;
+      lBtn.textContent = "Kirish";
 
       if (error) {
-        errBox.textContent = "Baza xatosi: " + error.message;
+        lErr.textContent = "Baza xatosi: " + error.message;
         return;
       }
       if (!data) {
-        errBox.textContent = "Login yoki parol noto‘g‘ri!";
+        lErr.textContent = "Login yoki parol noto‘g‘ri!";
         return;
       }
       if (!data.active) {
-        errBox.textContent = "Ushbu restoran vaqtincha to‘xtatilgan.";
+        lErr.textContent = "Ushbu restoran Super Admin tomonidan to‘xtatilgan.";
         return;
       }
 
-      currentShop = data;
-      localStorage.setItem("natija_admin_shop", JSON.stringify(data));
-      openAdminPanel();
+      localStorage.setItem("natija_admin_session", JSON.stringify(data));
+      enterDashboard(data);
     });
 
-    function logout() {
-      localStorage.removeItem("natija_admin_shop");
+    function logoutAdmin() {
+      localStorage.removeItem("natija_admin_session");
+      if (realtimeChannel) db.removeChannel(realtimeChannel);
       currentShop = null;
-      if (realtimeSub) db.removeChannel(realtimeSub);
-      document.getElementById("adminView").classList.add("hidden");
-      document.getElementById("loginView").classList.remove("hidden");
+      document.getElementById("adminApp").classList.add("hidden");
+      document.getElementById("loginBox").classList.remove("hidden");
     }
 
-    function openAdminPanel() {
-      document.getElementById("loginView").classList.add("hidden");
-      document.getElementById("adminView").classList.remove("hidden");
-      document.getElementById("shopTitle").textContent = currentShop.name;
-      document.getElementById("shopSlugBadge").textContent = currentShop.slug;
-      document.getElementById("shopWifi").textContent = "Wi-Fi: " + (currentShop.wifi || "-");
+    async function enterDashboard(shop) {
+      currentShop = shop;
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("adminApp").classList.remove("hidden");
+      document.getElementById("shopHeaderName").textContent = shop.name;
+      document.getElementById("shopSlugTag").textContent = shop.slug;
+      document.getElementById("menuBaseUrl").value = getDefaultMenuUrl();
 
-      refreshAll();
-      subscribeRealtime();
+      await Promise.all([loadOrders(), loadDishes(), loadTables()]);
+      setupRealtime();
     }
 
-    function switchTab(tab) {
-      ["orders", "dishes", "tables"].forEach((t) => {
-        const sec = document.getElementById("section-" + t);
-        const btn = document.getElementById("tab-" + t);
-        if (t === tab) {
-          sec.classList.remove("hidden");
-          if (t !== "orders") sec.classList.add("grid");
-          btn.className = "px-4 py-2 rounded-xl text-sm font-medium bg-emerald-500 text-slate-950 cursor-pointer";
-        } else {
-          sec.classList.add("hidden");
-          sec.classList.remove("grid");
-          btn.className = "px-4 py-2 rounded-xl text-sm font-medium bg-slate-900 text-slate-300 border border-slate-800 cursor-pointer";
-        }
-      });
-    }
-
-    function subscribeRealtime() {
-      if (realtimeSub) db.removeChannel(realtimeSub);
-      realtimeSub = db.channel("admin-" + currentShop.slug)
-        .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `shop_slug=eq.${currentShop.slug}` }, () => loadOrders())
-        .on("postgres_changes", { event: "*", schema: "public", table: "dishes", filter: `shop_slug=eq.${currentShop.slug}` }, () => loadDishes())
-        .on("postgres_changes", { event: "*", schema: "public", table: "tables", filter: `shop_slug=eq.${currentShop.slug}` }, () => loadTables())
+    function setupRealtime() {
+      if (realtimeChannel) db.removeChannel(realtimeChannel);
+      const slug = currentShop.slug;
+      realtimeChannel = db.channel("admin-" + slug)
+        .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `shop_slug=eq.${slug}` }, () => loadOrders())
+        .on("postgres_changes", { event: "*", schema: "public", table: "dishes", filter: `shop_slug=eq.${slug}` }, () => loadDishes())
+        .on("postgres_changes", { event: "*", schema: "public", table: "tables", filter: `shop_slug=eq.${slug}` }, () => loadTables())
         .subscribe();
     }
 
-    async function refreshAll() {
-      await Promise.all([loadOrders(), loadDishes(), loadTables()]);
-    }
-
-    // BUYURTMALAR
     async function loadOrders() {
-      const { data, error } = await db
-        .from("orders")
-        .select("*")
-        .eq("shop_slug", currentShop.slug)
-        .order("created_at", { ascending: false });
-
+      const { data, error } = await db.from("orders").select("*").eq("shop_slug", currentShop.slug).order("created_at", { ascending: false });
       const list = document.getElementById("ordersList");
       if (error) {
-        list.innerHTML = `<div class="text-sm text-rose-400 col-span-full">Xato: ${escapeHtml(error.message)}</div>`;
+        list.innerHTML = `<div class="text-sm text-rose-400 col-span-full">Xato: ${esc(error.message)}</div>`;
         return;
       }
-
       const rows = data || [];
-      document.getElementById("ordersCount").textContent = rows.length;
-
+      document.getElementById("orderCount").textContent = rows.length;
       if (rows.length === 0) {
-        list.innerHTML = `<div class="text-sm text-slate-400 py-10 text-center col-span-full bg-slate-900 border border-slate-800 rounded-2xl">Hozircha buyurtmalar yo‘q.</div>`;
+        list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center col-span-full">Hozircha buyurtmalar yo‘q.</div>`;
         return;
       }
 
-      const statusLabels = {
-        new: { text: "Yangi", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
-        preparing: { text: "Tayyorlanmoqda", cls: "bg-sky-500/15 text-sky-300 border-sky-500/30" },
-        done: { text: "Yakunlandi", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" }
-      };
+      const statusLabels = { new: "Yangi", preparing: "Tayyorlanmoqda", done: "Yakunlandi", cancelled: "Bekor qilindi" };
 
       list.innerHTML = rows.map((o) => {
-        const st = statusLabels[o.status] || statusLabels.new;
         const items = Array.isArray(o.items) ? o.items : [];
-        const place = o.order_type === "delivery"
-          ? `Yetkazish: ${escapeHtml(o.customer_name)} (${escapeHtml(o.customer_phone)}) — ${escapeHtml(o.customer_address)}`
-          : `Stol № ${escapeHtml(o.table_number || "-")}`;
-
         return `
-          <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between gap-3">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="font-semibold text-white text-sm">${place}</span>
-                <span class="text-xs px-2.5 py-0.5 rounded-full border ${st.cls}">${st.text}</span>
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-xs px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 font-medium">
+                  ${o.order_type === "delivery" ? "Yetkazib berish" : "Stol № " + esc(o.table_number || "-")}
+                </span>
+                <div class="text-sm font-semibold text-white mt-1.5">${esc(o.customer_name || "Mijoz")}</div>
+                <div class="text-xs text-slate-400">${esc(o.customer_phone || "")} ${o.customer_address ? "• " + esc(o.customer_address) : ""}</div>
               </div>
-              <ul class="text-xs text-slate-300 space-y-1 border-y border-slate-800/80 py-2 my-2">
-                ${items.map((it) => `<li class="flex justify-between"><span>${escapeHtml(it.name)} × ${it.qty}</span><span>${formatMoney(it.price * it.qty)}</span></li>`).join("")}
-              </ul>
-              <div class="flex items-center justify-between text-sm font-semibold text-emerald-400">
-                <span>Jami:</span>
-                <span>${formatMoney(o.total)}</span>
-              </div>
+              <span class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-amber-300 font-medium">
+                ${statusLabels[o.status] || esc(o.status)}
+              </span>
             </div>
-            <div class="flex items-center gap-2 pt-1">
-              <button onclick="setOrderStatus('${escapeHtml(o.id)}', 'preparing')"
-                class="flex-1 text-xs py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 cursor-pointer">
-                Tayyorlash
-              </button>
-              <button onclick="setOrderStatus('${escapeHtml(o.id)}', 'done')"
-                class="flex-1 text-xs py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 cursor-pointer">
-                Yakunlash
-              </button>
-              <button onclick="deleteOrder('${escapeHtml(o.id)}')"
-                class="text-xs px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 cursor-pointer">
-                O‘chirish
-              </button>
+
+            <div class="border-t border-slate-800/80 pt-2 space-y-1 text-xs text-slate-300">
+              ${items.map((it) => `<div class="flex justify-between"><span>${esc(it.name)} × ${esc(it.qty)}</span><span>${formatSum((it.price || 0) * (it.qty || 1))}</span></div>`).join("")}
+            </div>
+
+            <div class="flex items-center justify-between border-t border-slate-800/80 pt-2">
+              <span class="text-sm font-bold text-emerald-400">Jami: ${formatSum(o.total)}</span>
+              <div class="flex gap-1.5">
+                <button onclick="setOrderStatus('${esc(o.id)}', 'preparing')" class="text-xs px-2.5 py-1 rounded bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 cursor-pointer">Tayyorlash</button>
+                <button onclick="setOrderStatus('${esc(o.id)}', 'done')" class="text-xs px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 cursor-pointer">Tayyor</button>
+              </div>
             </div>
           </div>
         `;
@@ -425,93 +530,81 @@
 
     async function setOrderStatus(id, status) {
       await db.from("orders").update({ status }).eq("id", id);
-      loadOrders();
+      await loadOrders();
     }
 
-    async function deleteOrder(id) {
-      if (!confirm("Buyurtmani o‘chirasizmi?")) return;
-      await db.from("orders").delete().eq("id", id);
-      loadOrders();
-    }
-
-    // TAOMLAR
     document.getElementById("dishForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const msg = document.getElementById("dishMsg");
-      msg.textContent = "";
+      const dMsg = document.getElementById("dMsg");
+      const btn = document.getElementById("dSaveBtn");
+      dMsg.textContent = "";
 
       const name = document.getElementById("dName").value.trim();
-      const category = document.getElementById("dCategory").value.trim() || "Taomlar";
       const price = Number(document.getElementById("dPrice").value || 0);
+      const category = document.getElementById("dCategory").value.trim() || "Taomlar";
       const image = document.getElementById("dImage").value.trim();
       const description = document.getElementById("dDesc").value.trim();
+
+      btn.disabled = true;
+      btn.textContent = "Saqlanmoqda...";
 
       const { error } = await db.from("dishes").insert([{
         id: "dish_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         shop_slug: currentShop.slug,
         name,
-        category,
         price,
+        category,
         image,
         description,
         available: true
       }]);
 
+      btn.disabled = false;
+      btn.textContent = "Taomni saqlash";
+
       if (error) {
-        msg.textContent = "Xato: " + error.message;
-        msg.className = "text-xs text-rose-400 mt-2 min-h-[16px]";
+        dMsg.textContent = "Xato: " + error.message;
+        dMsg.className = "text-xs mt-3 text-rose-400 min-h-[18px]";
         return;
       }
 
       e.target.reset();
-      document.getElementById("dCategory").value = "Taomlar";
-      msg.textContent = `"${name}" qo‘shildi!`;
-      msg.className = "text-xs text-emerald-400 mt-2 min-h-[16px]";
-      loadDishes();
+      document.getElementById("imgPreviewBox").classList.add("hidden");
+      dMsg.textContent = `"${name}" menyuga qo‘shildi!`;
+      dMsg.className = "text-xs mt-3 text-emerald-400 min-h-[18px]";
+      await loadDishes();
     });
 
     async function loadDishes() {
-      const { data, error } = await db
-        .from("dishes")
-        .select("*")
-        .eq("shop_slug", currentShop.slug)
-        .order("created_at", { ascending: false });
-
+      const { data, error } = await db.from("dishes").select("*").eq("shop_slug", currentShop.slug).order("created_at", { ascending: false });
       const list = document.getElementById("dishesList");
-      if (error) return;
-
+      if (error) {
+        list.innerHTML = `<div class="text-sm text-rose-400 col-span-full">Xato: ${esc(error.message)}</div>`;
+        return;
+      }
       const rows = data || [];
-      document.getElementById("dishesCount").textContent = rows.length;
-
+      document.getElementById("dishCount").textContent = rows.length;
       if (rows.length === 0) {
-        list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">Hozircha taom qo‘shilmagan.</div>`;
+        list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center col-span-full">Hozircha taom qo‘shilmagan.</div>`;
         return;
       }
 
       list.innerHTML = rows.map((d) => `
-        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800">
-          <div class="flex items-center gap-3 min-w-0">
-            ${d.image ? `<img src="${escapeHtml(d.image)}" alt="${escapeHtml(d.name)}" class="w-12 h-12 rounded-lg object-cover border border-slate-800 shrink-0" onerror="this.style.display='none'" />` : ""}
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex gap-3 justify-between">
+          <div class="flex gap-3 min-w-0">
+            ${d.image ? `<img src="${esc(d.image)}" alt="${esc(d.name)}" class="w-16 h-16 rounded-lg object-cover shrink-0 bg-slate-900" onerror="this.style.display='none'" />` : ""}
             <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-semibold text-white text-sm truncate">${escapeHtml(d.name)}</span>
-                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(d.category)}</span>
-                <span class="text-[11px] px-2 py-0.5 rounded ${d.available ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}">
-                  ${d.available ? "Bor" : "Tugagan"}
-                </span>
-              </div>
-              <div class="text-xs text-emerald-400 font-medium mt-1">${formatMoney(d.price)}</div>
+              <div class="font-semibold text-white text-sm truncate">${esc(d.name)}</div>
+              <div class="text-xs text-purple-300">${esc(d.category)}</div>
+              <div class="text-xs font-bold text-emerald-400 mt-1">${formatSum(d.price)}</div>
             </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button onclick="toggleDish('${escapeHtml(d.id)}', ${!d.available})"
-              class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-200 cursor-pointer">
-              ${d.available ? "Tugadi" : "Qaytarish"}
+          <div class="flex flex-col items-end justify-between shrink-0">
+            <button onclick="toggleDish('${esc(d.id)}', ${!d.available})"
+              class="text-[11px] px-2 py-0.5 rounded ${d.available ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800 text-slate-400"} cursor-pointer">
+              ${d.available ? "Sotuvda" : "Tugagan"}
             </button>
-            <button onclick="deleteDish('${escapeHtml(d.id)}')"
-              class="text-xs px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 cursor-pointer">
-              O‘chirish
-            </button>
+            <button onclick="deleteDish('${esc(d.id)}')" class="text-[11px] text-rose-400 hover:underline cursor-pointer">O‘chirish</button>
           </div>
         </div>
       `).join("");
@@ -519,83 +612,79 @@
 
     async function toggleDish(id, available) {
       await db.from("dishes").update({ available }).eq("id", id);
-      loadDishes();
+      await loadDishes();
     }
 
     async function deleteDish(id) {
       if (!confirm("Taomni o‘chirasizmi?")) return;
       await db.from("dishes").delete().eq("id", id);
-      loadDishes();
+      await loadDishes();
     }
 
-    // STOLLAR VA QR-KOD
     document.getElementById("tableForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const msg = document.getElementById("tableMsg");
-      msg.textContent = "";
+      const tMsg = document.getElementById("tMsg");
+      const btn = document.getElementById("tSaveBtn");
+      tMsg.textContent = "";
 
       const table_number = document.getElementById("tNumber").value.trim();
-      const label = document.getElementById("tLabel").value.trim();
+      const label = document.getElementById("tLabel").value.trim() || `${table_number}-stol`;
+
+      btn.disabled = true;
+      btn.textContent = "Saqlanmoqda...";
 
       const { error } = await db.from("tables").insert([{
         id: "tbl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         shop_slug: currentShop.slug,
         table_number,
-        label,
-        status: "free"
+        label
       }]);
 
+      btn.disabled = false;
+      btn.textContent = "Stol qo‘shish";
+
       if (error) {
-        msg.textContent = "Xato: " + error.message;
-        msg.className = "text-xs text-rose-400 mt-2 min-h-[16px]";
+        tMsg.textContent = "Xato: " + error.message;
+        tMsg.className = "text-xs text-rose-400 min-h-[18px]";
         return;
       }
 
       e.target.reset();
-      msg.textContent = `"${label}" qo‘shildi!`;
-      msg.className = "text-xs text-emerald-400 mt-2 min-h-[16px]";
-      loadTables();
+      tMsg.textContent = `${label} qo‘shildi!`;
+      tMsg.className = "text-xs text-emerald-400 min-h-[18px]";
+      await loadTables();
     });
 
     async function loadTables() {
-      if (!currentShop) return;
-      const { data, error } = await db
-        .from("tables")
-        .select("*")
-        .eq("shop_slug", currentShop.slug)
-        .order("created_at", { ascending: true });
-
+      const { data, error } = await db.from("tables").select("*").eq("shop_slug", currentShop.slug).order("created_at", { ascending: true });
       const list = document.getElementById("tablesList");
-      if (error) return;
-
+      if (error) {
+        list.innerHTML = `<div class="text-sm text-rose-400 col-span-full">Xato: ${esc(error.message)}</div>`;
+        return;
+      }
       const rows = data || [];
-      document.getElementById("tablesCount").textContent = rows.length;
-
+      document.getElementById("tableCount").textContent = rows.length;
       if (rows.length === 0) {
-        list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center col-span-full">Hozircha stol qo‘shilmagan.</div>`;
+        list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center col-span-full">Hozircha stollar qo‘shilmagan.</div>`;
         return;
       }
 
-      const baseUrl = document.getElementById("menuBaseUrl").value.trim().replace(/\/$/, "");
+      const base = (document.getElementById("menuBaseUrl").value.trim() || getDefaultMenuUrl()).replace(/\/+$/, "");
 
       list.innerHTML = rows.map((t) => {
-        const qrLink = `${baseUrl}/?shop=${encodeURIComponent(currentShop.slug)}&table=${encodeURIComponent(t.table_number)}`;
-        const qrSvg = generateQrSvg(qrLink, 148);
+        const qrUrl = `${base}/?shop=${encodeURIComponent(currentShop.slug)}&table=${encodeURIComponent(t.table_number)}`;
         return `
-          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-center">
-            <div class="flex items-center justify-between text-left">
-              <span class="font-semibold text-white text-sm">${escapeHtml(t.label)}</span>
-              <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-mono">№ ${escapeHtml(t.table_number)}</span>
-            </div>
-            <div>${qrSvg}</div>
-            <div class="text-[11px] text-slate-400 break-all bg-slate-900 p-2 rounded-lg font-mono text-left">${escapeHtml(qrLink)}</div>
-            <div class="flex items-center gap-2 pt-1">
-              <button onclick="navigator.clipboard.writeText('${escapeHtml(qrLink)}'); alert('Havola nusxalandi!')"
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col items-center text-center space-y-2.5">
+            <div class="font-semibold text-white text-sm">${esc(t.label)}</div>
+            <div class="p-2 bg-white rounded-xl">${generateQrSvg(qrUrl, 130)}</div>
+            <div class="text-[11px] text-slate-400 break-all font-mono">${esc(qrUrl)}</div>
+            <div class="flex gap-2 w-full pt-1">
+              <button onclick="navigator.clipboard.writeText('${esc(qrUrl)}')"
                 class="flex-1 text-xs py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
-                Havolani nusxalash
+                Nusxalash
               </button>
-              <button onclick="deleteTable('${escapeHtml(t.id)}')"
-                class="text-xs px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 cursor-pointer">
+              <button onclick="deleteTable('${esc(t.id)}')"
+                class="text-xs px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 cursor-pointer">
                 O‘chirish
               </button>
             </div>
@@ -607,8 +696,18 @@
     async function deleteTable(id) {
       if (!confirm("Stolni o‘chirasizmi?")) return;
       await db.from("tables").delete().eq("id", id);
-      loadTables();
+      await loadTables();
     }
+
+    (function initSession() {
+      try {
+        const raw = localStorage.getItem("natija_admin_session");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.slug) enterDashboard(parsed);
+        }
+      } catch {}
+    })();
   </script>
 </body>
 </html>
