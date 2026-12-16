@@ -57,6 +57,14 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="toggleVoiceAlerts()" id="voiceBtn"
+          class="text-xs px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold transition cursor-pointer">
+          🔊 Ovozli xabar: Yoniq
+        </button>
+        <button onclick="testVoiceOrder()"
+          class="text-xs px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">
+          Ovozni sinash
+        </button>
         <button onclick="openSettingsModal()"
           class="text-xs px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 font-semibold transition cursor-pointer">
           Restoran ma’lumotlari
@@ -246,6 +254,8 @@
 
     let currentShop = null;
     let realtimeChannel = null;
+    let voiceEnabled = localStorage.getItem("natija_voice_enabled") !== "0";
+    const announcedOrderIds = new Set();
 
     function esc(str) {
       return String(str || "").replace(/[&<>"']/g, (m) => ({
@@ -255,6 +265,74 @@
 
     function formatSum(val) {
       return Number(val || 0).toLocaleString("uz-UZ") + " so‘m";
+    }
+
+    // ERKAK OVOZIDA BUYURTMANI O'QISH FUNKSIYASI
+    function updateVoiceButton() {
+      const btn = document.getElementById("voiceBtn");
+      if (!btn) return;
+      if (voiceEnabled) {
+        btn.textContent = "🔊 Ovozli xabar: Yoniq";
+        btn.className = "text-xs px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold transition cursor-pointer";
+      } else {
+        btn.textContent = "🔇 Ovozli xabar: O‘chiq";
+        btn.className = "text-xs px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-400 font-semibold transition cursor-pointer";
+      }
+    }
+
+    function toggleVoiceAlerts() {
+      voiceEnabled = !voiceEnabled;
+      localStorage.setItem("natija_voice_enabled", voiceEnabled ? "1" : "0");
+      updateVoiceButton();
+      if (voiceEnabled) speakUzbek("Ovozli xabarnoma yoqildi");
+    }
+
+    function pickMaleVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const maleKeywords = ["male", "man", "david", "mark", "daniel", "arthur", "george", "dmitry", "ru-ru", "uz-uz"];
+      const byLang = voices.filter((v) => /uz|ru|tr|en/i.test(v.lang));
+      const pool = byLang.length ? byLang : voices;
+      return (
+        pool.find((v) => maleKeywords.some((k) => (v.name + " " + v.lang).toLowerCase().includes(k)) && !/female|woman|zira|samantha|victoria|elena|svetlana/i.test(v.name.toLowerCase())) ||
+        pool[0] ||
+        null
+      );
+    }
+
+    function speakUzbek(text) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "uz-UZ";
+        utter.rate = 0.96;
+        utter.pitch = 0.82; // Erkak ovoziga yaqin pastroq ton
+        const v = pickMaleVoice();
+        if (v) utter.voice = v;
+        window.speechSynthesis.speak(utter);
+      } catch {}
+    }
+
+    function announceOrder(order) {
+      if (!order || announcedOrderIds.has(order.id)) return;
+      announcedOrderIds.add(order.id);
+
+      const prefix = order.order_type === "delivery"
+        ? "Uyga buyurtma"
+        : ((order.table_number ? order.table_number + "chi stolga buyurtma" : "Stolga buyurtma"));
+
+      const items = Array.isArray(order.items) ? order.items : [];
+      const itemsText = items.length
+        ? items.map((it) => `${it.qty || 1} ta ${it.name}`).join(", ")
+        : "";
+
+      const fullPhrase = itemsText ? `${prefix}: ${itemsText}` : prefix;
+      speakUzbek(fullPhrase);
+    }
+
+    function testVoiceOrder() {
+      speakUzbek("8chi stolga buyurtma: 2 ta shashlik, 1 ta gosht");
     }
 
     function handleFilePick(e) {
@@ -409,13 +487,14 @@
 
     async function enterDashboard(shop) {
       currentShop = shop;
+      updateVoiceButton();
       document.getElementById("loginBox").classList.add("hidden");
       document.getElementById("adminApp").classList.remove("hidden");
       document.getElementById("shopHeaderName").textContent = shop.name;
       document.getElementById("shopSlugTag").textContent = shop.slug;
       document.getElementById("menuBaseUrl").value = getDefaultMenuUrl();
 
-      await Promise.all([loadOrders(), loadDishes(), loadTables()]);
+      await Promise.all([loadOrders(true), loadDishes(), loadTables()]);
       setupRealtime();
     }
 
@@ -423,13 +502,18 @@
       if (realtimeChannel) db.removeChannel(realtimeChannel);
       const slug = currentShop.slug;
       realtimeChannel = db.channel("admin-" + slug)
-        .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `shop_slug=eq.${slug}` }, () => loadOrders())
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders", filter: `shop_slug=eq.${slug}` }, (payload) => {
+          announceOrder(payload.new);
+          loadOrders(true);
+        })
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `shop_slug=eq.${slug}` }, () => loadOrders(true))
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "orders", filter: `shop_slug=eq.${slug}` }, () => loadOrders(true))
         .on("postgres_changes", { event: "*", schema: "public", table: "dishes", filter: `shop_slug=eq.${slug}` }, () => loadDishes())
         .on("postgres_changes", { event: "*", schema: "public", table: "tables", filter: `shop_slug=eq.${slug}` }, () => loadTables())
         .subscribe();
     }
 
-    async function loadOrders() {
+    async function loadOrders(markExistingAsSeen = false) {
       const { data, error } = await db.from("orders").select("*").eq("shop_slug", currentShop.slug).order("created_at", { ascending: false });
       const list = document.getElementById("ordersList");
       if (error) {
@@ -437,6 +521,9 @@
         return;
       }
       const rows = data || [];
+      if (markExistingAsSeen) {
+        rows.forEach((r) => announcedOrderIds.add(r.id));
+      }
       document.getElementById("orderCount").textContent = rows.length;
       if (rows.length === 0) {
         list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center col-span-full">Hozircha buyurtmalar yo‘q.</div>`;
@@ -452,7 +539,7 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <span class="text-xs px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 font-medium">
-                  ${o.order_type === "delivery" ? "Yetkazib berish" : "Stol № " + esc(o.table_number || "-")}
+                  ${o.order_type === "delivery" ? "Uyga buyurtma" : ((o.table_number ? o.table_number + "-stolga buyurtma" : "Stolga buyurtma"))}
                 </span>
                 <div class="text-sm font-semibold text-white mt-1.5">${esc(o.customer_name || "Mijoz")}</div>
                 <div class="text-xs text-slate-400">${esc(o.customer_phone || "")} ${o.customer_address ? "• " + esc(o.customer_address) : ""}</div>
@@ -480,7 +567,7 @@
 
     async function setOrderStatus(id, status) {
       await db.from("orders").update({ status }).eq("id", id);
-      await loadOrders();
+      await loadOrders(true);
     }
 
     document.getElementById("dishForm").addEventListener("submit", async (e) => {
@@ -662,6 +749,10 @@
       if (!confirm("Stolni o‘chirasizmi?")) return;
       await db.from("tables").delete().eq("id", id);
       await loadTables();
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => pickMaleVoice();
     }
 
     (function initSession() {
