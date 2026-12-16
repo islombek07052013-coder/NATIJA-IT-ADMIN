@@ -59,10 +59,10 @@
       <div class="flex items-center gap-2 flex-wrap">
         <button onclick="toggleVoiceAlerts()" id="voiceBtn"
           class="text-xs px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold transition cursor-pointer">
-          🔊 Ovozli xabar: Yoniq
+          🔊 Ovoz: Yoniq
         </button>
         <button onclick="testVoiceOrder()"
-          class="text-xs px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer">
+          class="text-xs px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold transition cursor-pointer">
           Ovozni sinash
         </button>
         <button onclick="openSettingsModal()"
@@ -95,7 +95,7 @@
     <div id="sec-orders" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-semibold text-white">Kelgan buyurtmalar</h2>
-        <button onclick="loadOrders()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+        <button onclick="loadOrders(false)" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
           Yangilash
         </button>
       </div>
@@ -254,8 +254,11 @@
 
     let currentShop = null;
     let realtimeChannel = null;
+    let pollTimer = null;
     let voiceEnabled = localStorage.getItem("natija_voice_enabled") !== "0";
+    let isFirstOrderLoad = true;
     const announcedOrderIds = new Set();
+    let fallbackAudio = null;
 
     function esc(str) {
       return String(str || "").replace(/[&<>"']/g, (m) => ({
@@ -267,15 +270,14 @@
       return Number(val || 0).toLocaleString("uz-UZ") + " so‘m";
     }
 
-    // ERKAK OVOZIDA BUYURTMANI O'QISH FUNKSIYASI
     function updateVoiceButton() {
       const btn = document.getElementById("voiceBtn");
       if (!btn) return;
       if (voiceEnabled) {
-        btn.textContent = "🔊 Ovozli xabar: Yoniq";
+        btn.textContent = "🔊 Ovoz: Yoniq";
         btn.className = "text-xs px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold transition cursor-pointer";
       } else {
-        btn.textContent = "🔇 Ovozli xabar: O‘chiq";
+        btn.textContent = "🔇 Ovoz: O‘chiq";
         btn.className = "text-xs px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-400 font-semibold transition cursor-pointer";
       }
     }
@@ -287,52 +289,81 @@
       if (voiceEnabled) speakUzbek("Ovozli xabarnoma yoqildi");
     }
 
+    function playFallbackUzbekAudio(text) {
+      try {
+        if (fallbackAudio) {
+          fallbackAudio.pause();
+        }
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=uz&client=tw-ob`;
+        fallbackAudio = new Audio(url);
+        fallbackAudio.play().catch(() => {});
+      } catch {}
+    }
+
     function pickMaleVoice() {
       if (!("speechSynthesis" in window)) return null;
       const voices = window.speechSynthesis.getVoices() || [];
       const maleKeywords = ["male", "man", "david", "mark", "daniel", "arthur", "george", "dmitry", "ru-ru", "uz-uz"];
-      const byLang = voices.filter((v) => /uz|ru|tr|en/i.test(v.lang));
-      const pool = byLang.length ? byLang : voices;
+      const pool = voices.filter((v) => /uz|ru|tr|en/i.test(v.lang));
+      const candidates = pool.length ? pool : voices;
       return (
-        pool.find((v) => maleKeywords.some((k) => (v.name + " " + v.lang).toLowerCase().includes(k)) && !/female|woman|zira|samantha|victoria|elena|svetlana/i.test(v.name.toLowerCase())) ||
-        pool[0] ||
-        null
+        candidates.find((v) =>
+          maleKeywords.some((k) => (v.name + " " + v.lang).toLowerCase().includes(k)) &&
+          !/female|woman|zira|samantha|victoria|elena|svetlana/i.test(v.name.toLowerCase())
+        ) || null
       );
     }
 
     function speakUzbek(text) {
-      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      if (!voiceEnabled) return;
+      const clean = String(text || "").trim();
+      if (!clean) return;
+
+      let spokeViaSpeech = false;
       try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = "uz-UZ";
-        utter.rate = 0.96;
-        utter.pitch = 0.82; // Erkak ovoziga yaqin pastroq ton
-        const v = pickMaleVoice();
-        if (v) utter.voice = v;
-        window.speechSynthesis.speak(utter);
+        if ("speechSynthesis" in window) {
+          const maleVoice = pickMaleVoice();
+          if (maleVoice) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(clean);
+            utter.lang = maleVoice.lang || "uz-UZ";
+            utter.voice = maleVoice;
+            utter.rate = 0.94;
+            utter.pitch = 0.78;
+            utter.onerror = () => playFallbackUzbekAudio(clean);
+            window.speechSynthesis.speak(utter);
+            spokeViaSpeech = true;
+          }
+        }
       } catch {}
+
+      if (!spokeViaSpeech) {
+        playFallbackUzbekAudio(clean);
+      }
     }
 
-    function announceOrder(order) {
-      if (!order || announcedOrderIds.has(order.id)) return;
-      announcedOrderIds.add(order.id);
-
+    function buildOrderSpeechText(order) {
       const prefix = order.order_type === "delivery"
         ? "Uyga buyurtma"
-        : ((order.table_number ? order.table_number + "chi stolga buyurtma" : "Stolga buyurtma"));
+        : (order.table_number ? `${order.table_number} chi stolga buyurtma` : "Stolga buyurtma");
 
       const items = Array.isArray(order.items) ? order.items : [];
       const itemsText = items.length
         ? items.map((it) => `${it.qty || 1} ta ${it.name}`).join(", ")
         : "";
 
-      const fullPhrase = itemsText ? `${prefix}: ${itemsText}` : prefix;
-      speakUzbek(fullPhrase);
+      return itemsText ? `${prefix}: ${itemsText}` : prefix;
+    }
+
+    function announceOrder(order) {
+      if (!order || !order.id || announcedOrderIds.has(order.id)) return;
+      announcedOrderIds.add(order.id);
+      const phrase = buildOrderSpeechText(order);
+      speakUzbek(phrase);
     }
 
     function testVoiceOrder() {
-      speakUzbek("8chi stolga buyurtma: 2 ta shashlik, 1 ta gosht");
+      speakUzbek("8 chi stolga buyurtma: 2 ta shashlik, 1 ta gosht");
     }
 
     function handleFilePick(e) {
@@ -480,6 +511,7 @@
     function logoutAdmin() {
       localStorage.removeItem("natija_admin_session");
       if (realtimeChannel) db.removeChannel(realtimeChannel);
+      if (pollTimer) clearInterval(pollTimer);
       currentShop = null;
       document.getElementById("adminApp").classList.add("hidden");
       document.getElementById("loginBox").classList.remove("hidden");
@@ -487,7 +519,10 @@
 
     async function enterDashboard(shop) {
       currentShop = shop;
+      isFirstOrderLoad = true;
+      announcedOrderIds.clear();
       updateVoiceButton();
+
       document.getElementById("loginBox").classList.add("hidden");
       document.getElementById("adminApp").classList.remove("hidden");
       document.getElementById("shopHeaderName").textContent = shop.name;
@@ -496,24 +531,35 @@
 
       await Promise.all([loadOrders(true), loadDishes(), loadTables()]);
       setupRealtime();
+
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (currentShop) loadOrders(false);
+      }, 3000);
     }
 
     function setupRealtime() {
       if (realtimeChannel) db.removeChannel(realtimeChannel);
       const slug = currentShop.slug;
-      realtimeChannel = db.channel("admin-" + slug)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders", filter: `shop_slug=eq.${slug}` }, (payload) => {
-          announceOrder(payload.new);
-          loadOrders(true);
+      realtimeChannel = db.channel("admin-orders-" + slug + "-" + Date.now())
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (payload) => {
+          const row = payload.new;
+          if (row && row.shop_slug === slug) {
+            announceOrder(row);
+            loadOrders(false);
+          }
         })
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `shop_slug=eq.${slug}` }, () => loadOrders(true))
-        .on("postgres_changes", { event: "DELETE", schema: "public", table: "orders", filter: `shop_slug=eq.${slug}` }, () => loadOrders(true))
-        .on("postgres_changes", { event: "*", schema: "public", table: "dishes", filter: `shop_slug=eq.${slug}` }, () => loadDishes())
-        .on("postgres_changes", { event: "*", schema: "public", table: "tables", filter: `shop_slug=eq.${slug}` }, () => loadTables())
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders" }, (payload) => {
+          if (payload.new && payload.new.shop_slug === slug) loadOrders(false);
+        })
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "orders" }, () => loadOrders(false))
+        .on("postgres_changes", { event: "*", schema: "public", table: "dishes" }, () => loadDishes())
+        .on("postgres_changes", { event: "*", schema: "public", table: "tables" }, () => loadTables())
         .subscribe();
     }
 
-    async function loadOrders(markExistingAsSeen = false) {
+    async function loadOrders(initialSeed = false) {
+      if (!currentShop) return;
       const { data, error } = await db.from("orders").select("*").eq("shop_slug", currentShop.slug).order("created_at", { ascending: false });
       const list = document.getElementById("ordersList");
       if (error) {
@@ -521,9 +567,16 @@
         return;
       }
       const rows = data || [];
-      if (markExistingAsSeen) {
+
+      if (initialSeed || isFirstOrderLoad) {
         rows.forEach((r) => announcedOrderIds.add(r.id));
+        isFirstOrderLoad = false;
+      } else {
+        // Eng yangi buyurtmalarni ovozda aytish
+        const freshOnes = rows.filter((r) => !announcedOrderIds.has(r.id)).reverse();
+        freshOnes.forEach((r) => announceOrder(r));
       }
+
       document.getElementById("orderCount").textContent = rows.length;
       if (rows.length === 0) {
         list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center col-span-full">Hozircha buyurtmalar yo‘q.</div>`;
@@ -567,7 +620,7 @@
 
     async function setOrderStatus(id, status) {
       await db.from("orders").update({ status }).eq("id", id);
-      await loadOrders(true);
+      await loadOrders(false);
     }
 
     document.getElementById("dishForm").addEventListener("submit", async (e) => {
