@@ -63,6 +63,7 @@
           <span id="shopSlugTag" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-mono"></span>
         </div>
         <h1 id="shopHeaderName" class="text-xl sm:text-2xl font-bold text-white mt-1">Restoran</h1>
+        <p id="voiceDiagText" class="text-xs text-slate-400 mt-1">Ovoz holati: kutilyapti...</p>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
@@ -279,6 +280,11 @@
       return Number(val || 0).toLocaleString("uz-UZ") + " so‘m";
     }
 
+    function setDiag(msg) {
+      const el = document.getElementById("voiceDiagText");
+      if (el) el.textContent = msg;
+    }
+
     function unlockAudioContext() {
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -288,7 +294,6 @@
       } catch {}
     }
 
-    // Qisqa ogohlantiruvchi signal (tashqi saytsiz, 100% ishlaydi)
     function playChime() {
       if (!voiceEnabled) return;
       try {
@@ -346,11 +351,15 @@
     }
 
     function speakOrder(text) {
-      if (!voiceEnabled) return;
+      if (!voiceEnabled) {
+        setDiag("Ovoz o‘chiq holatda (yuqoridagi 'Ovoz: O‘chiq' tugmasini bosing).");
+        return;
+      }
       const clean = String(text || "").trim();
       if (!clean) return;
 
       playChime();
+      setDiag("O‘qilmoqda: " + clean);
 
       const banner = document.getElementById("voiceAlertBanner");
       const bannerText = document.getElementById("voiceAlertText");
@@ -360,24 +369,35 @@
       }
 
       try {
-        if ("speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(clean);
-          const v = pickMaleVoice();
-          if (v) {
-            utter.voice = v;
-            utter.lang = v.lang || "uz-UZ";
-          } else {
-            utter.lang = "uz-UZ";
-          }
-          utter.rate = 0.92;
-          utter.pitch = 0.75;
-          utter.volume = 1.0;
-          setTimeout(() => {
-            try { window.speechSynthesis.speak(utter); } catch {}
-          }, 180);
+        if (!("speechSynthesis" in window)) {
+          setDiag("Signal chalindi (bu brauzer matnni ovozga o‘girishni qo‘llamaydi): " + clean);
+          return;
         }
-      } catch {}
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(clean);
+        const v = pickMaleVoice();
+        if (v) {
+          utter.voice = v;
+          utter.lang = v.lang || "uz-UZ";
+        } else {
+          utter.lang = "uz-UZ";
+        }
+        utter.rate = 0.92;
+        utter.pitch = 0.75;
+        utter.volume = 1.0;
+        utter.onerror = (ev) => {
+          setDiag("Nutq ovozi bloklandi (" + (ev.error || "xato") + "), signal chalindi: " + clean);
+        };
+        setTimeout(() => {
+          try {
+            window.speechSynthesis.speak(utter);
+          } catch (err) {
+            setDiag("Nutq xatosi: " + err.message);
+          }
+        }, 180);
+      } catch (err) {
+        setDiag("Xato: " + err.message);
+      }
     }
 
     function buildOrderSpeechText(order) {
@@ -599,13 +619,21 @@
 
     async function loadOrders(initialSeed = false) {
       if (!currentShop) return;
-      const { data, error } = await db.from("orders").select("*").eq("shop_slug", currentShop.slug).order("created_at", { ascending: false });
+      const { data, error } = await db
+        .from("orders")
+        .select("*")
+        .eq("shop_slug", currentShop.slug)
+        .order("created_at", { ascending: false });
+
       const list = document.getElementById("ordersList");
       if (error) {
+        setDiag("Buyurtma o‘qish xatosi: " + error.message);
         list.innerHTML = `<div class="text-sm text-rose-400 col-span-full">Xato: ${esc(error.message)}</div>`;
         return;
       }
+
       const rows = data || [];
+      setDiag(`Restoran: ${currentShop.slug} • Jami buyurtma: ${rows.length} ta • Ovoz: ${voiceEnabled ? "Yoniq" : "O‘chiq"}`);
 
       if (initialSeed || isFirstOrderLoad) {
         rows.forEach((r) => announcedOrderIds.add(r.id));
