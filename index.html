@@ -46,6 +46,15 @@
 
   <!-- ASOSIY ADMIN PANEL -->
   <div id="adminApp" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- Yangi buyurtma ovoz/matn banneri -->
+    <div id="voiceAlertBanner" class="hidden bg-amber-500/15 border border-amber-400/50 text-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+      <div class="text-sm font-semibold" id="voiceAlertText">Yangi buyurtma!</div>
+      <button onclick="document.getElementById('voiceAlertBanner').classList.add('hidden')"
+        class="text-xs px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 cursor-pointer">
+        Yopish
+      </button>
+    </div>
+
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
       <div>
         <div class="flex items-center gap-2 flex-wrap">
@@ -258,7 +267,7 @@
     let voiceEnabled = localStorage.getItem("natija_voice_enabled") !== "0";
     let isFirstOrderLoad = true;
     const announcedOrderIds = new Set();
-    let fallbackAudio = null;
+    let audioCtx = null;
 
     function esc(str) {
       return String(str || "").replace(/[&<>"']/g, (m) => ({
@@ -268,6 +277,38 @@
 
     function formatSum(val) {
       return Number(val || 0).toLocaleString("uz-UZ") + " so‘m";
+    }
+
+    function unlockAudioContext() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch {}
+    }
+
+    // Qisqa ogohlantiruvchi signal (tashqi saytsiz, 100% ishlaydi)
+    function playChime() {
+      if (!voiceEnabled) return;
+      try {
+        unlockAudioContext();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        [523.25, 659.25].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.26);
+        });
+      } catch {}
     }
 
     function updateVoiceButton() {
@@ -283,63 +324,60 @@
     }
 
     function toggleVoiceAlerts() {
+      unlockAudioContext();
       voiceEnabled = !voiceEnabled;
       localStorage.setItem("natija_voice_enabled", voiceEnabled ? "1" : "0");
       updateVoiceButton();
-      if (voiceEnabled) speakUzbek("Ovozli xabarnoma yoqildi");
-    }
-
-    function playFallbackUzbekAudio(text) {
-      try {
-        if (fallbackAudio) {
-          fallbackAudio.pause();
-        }
-        const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=uz&client=tw-ob`;
-        fallbackAudio = new Audio(url);
-        fallbackAudio.play().catch(() => {});
-      } catch {}
+      if (voiceEnabled) speakOrder("Ovozli xabarnoma yoqildi");
     }
 
     function pickMaleVoice() {
       if (!("speechSynthesis" in window)) return null;
       const voices = window.speechSynthesis.getVoices() || [];
-      const maleKeywords = ["male", "man", "david", "mark", "daniel", "arthur", "george", "dmitry", "ru-ru", "uz-uz"];
-      const pool = voices.filter((v) => /uz|ru|tr|en/i.test(v.lang));
-      const candidates = pool.length ? pool : voices;
+      if (!voices.length) return null;
+      const maleHints = ["male", "man", "david", "mark", "daniel", "arthur", "george", "dmitry", "pavel", "boris", "ru", "tr", "uz", "en"];
+      const femaleHints = ["female", "woman", "zira", "samantha", "victoria", "elena", "svetlana", "irina", "google русский", "google us english"];
+      const nonFemale = voices.filter((v) => !femaleHints.some((f) => v.name.toLowerCase().includes(f)));
+      const pool = nonFemale.length ? nonFemale : voices;
       return (
-        candidates.find((v) =>
-          maleKeywords.some((k) => (v.name + " " + v.lang).toLowerCase().includes(k)) &&
-          !/female|woman|zira|samantha|victoria|elena|svetlana/i.test(v.name.toLowerCase())
-        ) || null
+        pool.find((v) => maleHints.some((k) => (v.name + " " + v.lang).toLowerCase().includes(k))) ||
+        pool[0]
       );
     }
 
-    function speakUzbek(text) {
+    function speakOrder(text) {
       if (!voiceEnabled) return;
       const clean = String(text || "").trim();
       if (!clean) return;
 
-      let spokeViaSpeech = false;
+      playChime();
+
+      const banner = document.getElementById("voiceAlertBanner");
+      const bannerText = document.getElementById("voiceAlertText");
+      if (banner && bannerText) {
+        bannerText.textContent = "🔊 " + clean;
+        banner.classList.remove("hidden");
+      }
+
       try {
         if ("speechSynthesis" in window) {
-          const maleVoice = pickMaleVoice();
-          if (maleVoice) {
-            window.speechSynthesis.cancel();
-            const utter = new SpeechSynthesisUtterance(clean);
-            utter.lang = maleVoice.lang || "uz-UZ";
-            utter.voice = maleVoice;
-            utter.rate = 0.94;
-            utter.pitch = 0.78;
-            utter.onerror = () => playFallbackUzbekAudio(clean);
-            window.speechSynthesis.speak(utter);
-            spokeViaSpeech = true;
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(clean);
+          const v = pickMaleVoice();
+          if (v) {
+            utter.voice = v;
+            utter.lang = v.lang || "uz-UZ";
+          } else {
+            utter.lang = "uz-UZ";
           }
+          utter.rate = 0.92;
+          utter.pitch = 0.75;
+          utter.volume = 1.0;
+          setTimeout(() => {
+            try { window.speechSynthesis.speak(utter); } catch {}
+          }, 180);
         }
       } catch {}
-
-      if (!spokeViaSpeech) {
-        playFallbackUzbekAudio(clean);
-      }
     }
 
     function buildOrderSpeechText(order) {
@@ -358,12 +396,12 @@
     function announceOrder(order) {
       if (!order || !order.id || announcedOrderIds.has(order.id)) return;
       announcedOrderIds.add(order.id);
-      const phrase = buildOrderSpeechText(order);
-      speakUzbek(phrase);
+      speakOrder(buildOrderSpeechText(order));
     }
 
     function testVoiceOrder() {
-      speakUzbek("8 chi stolga buyurtma: 2 ta shashlik, 1 ta gosht");
+      unlockAudioContext();
+      speakOrder("8 chi stolga buyurtma: 2 ta shashlik, 1 ta gosht");
     }
 
     function handleFilePick(e) {
@@ -471,6 +509,7 @@
 
     document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      unlockAudioContext();
       const lErr = document.getElementById("lErr");
       const lBtn = document.getElementById("lBtn");
       lErr.textContent = "";
@@ -535,7 +574,7 @@
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(() => {
         if (currentShop) loadOrders(false);
-      }, 3000);
+      }, 2500);
     }
 
     function setupRealtime() {
@@ -572,7 +611,6 @@
         rows.forEach((r) => announcedOrderIds.add(r.id));
         isFirstOrderLoad = false;
       } else {
-        // Eng yangi buyurtmalarni ovozda aytish
         const freshOnes = rows.filter((r) => !announcedOrderIds.has(r.id)).reverse();
         freshOnes.forEach((r) => announceOrder(r));
       }
@@ -803,6 +841,8 @@
       await db.from("tables").delete().eq("id", id);
       await loadTables();
     }
+
+    document.addEventListener("click", unlockAudioContext, { once: true });
 
     if ("speechSynthesis" in window) {
       window.speechSynthesis.onvoiceschanged = () => pickMaleVoice();
