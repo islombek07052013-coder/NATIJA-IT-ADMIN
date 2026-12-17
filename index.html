@@ -46,11 +46,11 @@
 
   <!-- ASOSIY ADMIN PANEL -->
   <div id="adminApp" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
-    <!-- Yangi buyurtma ovoz/matn banneri -->
-    <div id="voiceAlertBanner" class="hidden bg-amber-500/15 border border-amber-400/50 text-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
-      <div class="text-sm font-semibold" id="voiceAlertText">Yangi buyurtma!</div>
-      <button onclick="document.getElementById('voiceAlertBanner').classList.add('hidden')"
-        class="text-xs px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 cursor-pointer">
+    <!-- Yangi buyurtma bing-signal banneri -->
+    <div id="pingBanner" class="hidden bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+      <div class="text-sm font-semibold" id="pingBannerText">🔔 Yangi buyurtma tushdi!</div>
+      <button onclick="document.getElementById('pingBanner').classList.add('hidden')"
+        class="text-xs px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 cursor-pointer">
         Yopish
       </button>
     </div>
@@ -63,17 +63,16 @@
           <span id="shopSlugTag" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-sky-300 font-mono"></span>
         </div>
         <h1 id="shopHeaderName" class="text-xl sm:text-2xl font-bold text-white mt-1">Restoran</h1>
-        <p id="voiceDiagText" class="text-xs text-slate-400 mt-1">Ovoz holati: kutilyapti...</p>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <button onclick="toggleVoiceAlerts()" id="voiceBtn"
+        <button onclick="togglePingSound()" id="pingToggleBtn"
           class="text-xs px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold transition cursor-pointer">
-          🔊 Ovoz: Yoniq
+          🔔 Bing ovozi: Yoniq
         </button>
-        <button onclick="testVoiceOrder()"
+        <button onclick="playBingSound(true)"
           class="text-xs px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold transition cursor-pointer">
-          Ovozni sinash
+          Bingni sinash
         </button>
         <button onclick="openSettingsModal()"
           class="text-xs px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 font-semibold transition cursor-pointer">
@@ -83,6 +82,26 @@
           class="text-xs px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 transition cursor-pointer">
           Chiqish
         </button>
+      </div>
+    </div>
+
+    <!-- KUNLIK MA'LUMOT (STATISTIKA) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+        <div class="text-xs text-slate-400">Bugungi buyurtmalar</div>
+        <div id="statTodayCount" class="text-2xl font-extrabold text-white mt-1">0</div>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+        <div class="text-xs text-slate-400">Bugungi tushum</div>
+        <div id="statTodayRevenue" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1">0 so‘m</div>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+        <div class="text-xs text-slate-400">Tayyorlanmoqda</div>
+        <div id="statPreparingCount" class="text-2xl font-extrabold text-amber-300 mt-1">0</div>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+        <div class="text-xs text-slate-400">Bugun yakunlangan</div>
+        <div id="statDoneCount" class="text-2xl font-extrabold text-sky-300 mt-1">0</div>
       </div>
     </div>
 
@@ -265,9 +284,9 @@
     let currentShop = null;
     let realtimeChannel = null;
     let pollTimer = null;
-    let voiceEnabled = localStorage.getItem("natija_voice_enabled") !== "0";
+    let pingEnabled = localStorage.getItem("natija_ping_enabled") !== "0";
     let isFirstOrderLoad = true;
-    const announcedOrderIds = new Set();
+    const notifiedOrderIds = new Set();
     let audioCtx = null;
 
     function esc(str) {
@@ -280,12 +299,7 @@
       return Number(val || 0).toLocaleString("uz-UZ") + " so‘m";
     }
 
-    function setDiag(msg) {
-      const el = document.getElementById("voiceDiagText");
-      if (el) el.textContent = msg;
-    }
-
-    function unlockAudioContext() {
+    function unlockAudio() {
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
@@ -294,134 +308,92 @@
       } catch {}
     }
 
-    function playChime() {
-      if (!voiceEnabled) return;
+    // YOQIMLI "BING / PING" BILDIRISHNOMA OVOZI
+    function playBingSound(force = false) {
+      if (!pingEnabled && !force) return;
       try {
-        unlockAudioContext();
+        unlockAudio();
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
-        [523.25, 659.25].forEach((freq, idx) => {
+        // Asosiy "bing" ohangi + yumshoq ikkinchi aks-sado
+        const notes = [
+          { freq: 880, start: 0, dur: 0.35, peak: 0.24 },
+          { freq: 1318.5, start: 0.08, dur: 0.45, peak: 0.14 }
+        ];
+        notes.forEach((n) => {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.14 + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.25);
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          gain.gain.setValueAtTime(0.0001, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(n.peak, now + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
-          osc.start(now + idx * 0.14);
-          osc.stop(now + idx * 0.14 + 0.26);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.02);
         });
       } catch {}
     }
 
-    function updateVoiceButton() {
-      const btn = document.getElementById("voiceBtn");
+    function updatePingButton() {
+      const btn = document.getElementById("pingToggleBtn");
       if (!btn) return;
-      if (voiceEnabled) {
-        btn.textContent = "🔊 Ovoz: Yoniq";
+      if (pingEnabled) {
+        btn.textContent = "🔔 Bing ovozi: Yoniq";
         btn.className = "text-xs px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold transition cursor-pointer";
       } else {
-        btn.textContent = "🔇 Ovoz: O‘chiq";
+        btn.textContent = "🔕 Bing ovozi: O‘chiq";
         btn.className = "text-xs px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-400 font-semibold transition cursor-pointer";
       }
     }
 
-    function toggleVoiceAlerts() {
-      unlockAudioContext();
-      voiceEnabled = !voiceEnabled;
-      localStorage.setItem("natija_voice_enabled", voiceEnabled ? "1" : "0");
-      updateVoiceButton();
-      if (voiceEnabled) speakOrder("Ovozli xabarnoma yoqildi");
+    function togglePingSound() {
+      unlockAudio();
+      pingEnabled = !pingEnabled;
+      localStorage.setItem("natija_ping_enabled", pingEnabled ? "1" : "0");
+      updatePingButton();
+      if (pingEnabled) playBingSound(true);
     }
 
-    function pickMaleVoice() {
-      if (!("speechSynthesis" in window)) return null;
-      const voices = window.speechSynthesis.getVoices() || [];
-      if (!voices.length) return null;
-      const maleHints = ["male", "man", "david", "mark", "daniel", "arthur", "george", "dmitry", "pavel", "boris", "ru", "tr", "uz", "en"];
-      const femaleHints = ["female", "woman", "zira", "samantha", "victoria", "elena", "svetlana", "irina", "google русский", "google us english"];
-      const nonFemale = voices.filter((v) => !femaleHints.some((f) => v.name.toLowerCase().includes(f)));
-      const pool = nonFemale.length ? nonFemale : voices;
-      return (
-        pool.find((v) => maleHints.some((k) => (v.name + " " + v.lang).toLowerCase().includes(k))) ||
-        pool[0]
-      );
-    }
+    function triggerNewOrderAlert(order) {
+      if (!order || !order.id || notifiedOrderIds.has(order.id)) return;
+      notifiedOrderIds.add(order.id);
+      playBingSound(false);
 
-    function speakOrder(text) {
-      if (!voiceEnabled) {
-        setDiag("Ovoz o‘chiq holatda (yuqoridagi 'Ovoz: O‘chiq' tugmasini bosing).");
-        return;
-      }
-      const clean = String(text || "").trim();
-      if (!clean) return;
+      const label = order.order_type === "delivery"
+        ? "Uyga buyurtma"
+        : (order.table_number ? `${order.table_number}-stolga buyurtma` : "Stolga buyurtma");
 
-      playChime();
-      setDiag("O‘qilmoqda: " + clean);
-
-      const banner = document.getElementById("voiceAlertBanner");
-      const bannerText = document.getElementById("voiceAlertText");
+      const banner = document.getElementById("pingBanner");
+      const bannerText = document.getElementById("pingBannerText");
       if (banner && bannerText) {
-        bannerText.textContent = "🔊 " + clean;
+        bannerText.textContent = `🔔 ${label} tushdi! Jami: ${formatSum(order.total)}`;
         banner.classList.remove("hidden");
       }
-
-      try {
-        if (!("speechSynthesis" in window)) {
-          setDiag("Signal chalindi (bu brauzer matnni ovozga o‘girishni qo‘llamaydi): " + clean);
-          return;
-        }
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(clean);
-        const v = pickMaleVoice();
-        if (v) {
-          utter.voice = v;
-          utter.lang = v.lang || "uz-UZ";
-        } else {
-          utter.lang = "uz-UZ";
-        }
-        utter.rate = 0.92;
-        utter.pitch = 0.75;
-        utter.volume = 1.0;
-        utter.onerror = (ev) => {
-          setDiag("Nutq ovozi bloklandi (" + (ev.error || "xato") + "), signal chalindi: " + clean);
-        };
-        setTimeout(() => {
-          try {
-            window.speechSynthesis.speak(utter);
-          } catch (err) {
-            setDiag("Nutq xatosi: " + err.message);
-          }
-        }, 180);
-      } catch (err) {
-        setDiag("Xato: " + err.message);
-      }
     }
 
-    function buildOrderSpeechText(order) {
-      const prefix = order.order_type === "delivery"
-        ? "Uyga buyurtma"
-        : (order.table_number ? `${order.table_number} chi stolga buyurtma` : "Stolga buyurtma");
-
-      const items = Array.isArray(order.items) ? order.items : [];
-      const itemsText = items.length
-        ? items.map((it) => `${it.qty || 1} ta ${it.name}`).join(", ")
-        : "";
-
-      return itemsText ? `${prefix}: ${itemsText}` : prefix;
+    function isToday(isoStr) {
+      if (!isoStr) return false;
+      const d = new Date(isoStr);
+      const now = new Date();
+      return d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate();
     }
 
-    function announceOrder(order) {
-      if (!order || !order.id || announcedOrderIds.has(order.id)) return;
-      announcedOrderIds.add(order.id);
-      speakOrder(buildOrderSpeechText(order));
-    }
+    function updateDailyStats(rows) {
+      const todayRows = rows.filter((r) => isToday(r.created_at));
+      const todayRevenue = todayRows
+        .filter((r) => r.status !== "cancelled")
+        .reduce((sum, r) => sum + Number(r.total || 0), 0);
+      const preparingCount = rows.filter((r) => r.status === "preparing" || r.status === "new").length;
+      const doneTodayCount = todayRows.filter((r) => r.status === "done").length;
 
-    function testVoiceOrder() {
-      unlockAudioContext();
-      speakOrder("8 chi stolga buyurtma: 2 ta shashlik, 1 ta gosht");
+      document.getElementById("statTodayCount").textContent = todayRows.length;
+      document.getElementById("statTodayRevenue").textContent = formatSum(todayRevenue);
+      document.getElementById("statPreparingCount").textContent = preparingCount;
+      document.getElementById("statDoneCount").textContent = doneTodayCount;
     }
 
     function handleFilePick(e) {
@@ -529,7 +501,7 @@
 
     document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      unlockAudioContext();
+      unlockAudio();
       const lErr = document.getElementById("lErr");
       const lBtn = document.getElementById("lBtn");
       lErr.textContent = "";
@@ -579,8 +551,8 @@
     async function enterDashboard(shop) {
       currentShop = shop;
       isFirstOrderLoad = true;
-      announcedOrderIds.clear();
-      updateVoiceButton();
+      notifiedOrderIds.clear();
+      updatePingButton();
 
       document.getElementById("loginBox").classList.add("hidden");
       document.getElementById("adminApp").classList.remove("hidden");
@@ -604,7 +576,7 @@
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (payload) => {
           const row = payload.new;
           if (row && row.shop_slug === slug) {
-            announceOrder(row);
+            triggerNewOrderAlert(row);
             loadOrders(false);
           }
         })
@@ -627,20 +599,19 @@
 
       const list = document.getElementById("ordersList");
       if (error) {
-        setDiag("Buyurtma o‘qish xatosi: " + error.message);
         list.innerHTML = `<div class="text-sm text-rose-400 col-span-full">Xato: ${esc(error.message)}</div>`;
         return;
       }
 
       const rows = data || [];
-      setDiag(`Restoran: ${currentShop.slug} • Jami buyurtma: ${rows.length} ta • Ovoz: ${voiceEnabled ? "Yoniq" : "O‘chiq"}`);
+      updateDailyStats(rows);
 
       if (initialSeed || isFirstOrderLoad) {
-        rows.forEach((r) => announcedOrderIds.add(r.id));
+        rows.forEach((r) => notifiedOrderIds.add(r.id));
         isFirstOrderLoad = false;
       } else {
-        const freshOnes = rows.filter((r) => !announcedOrderIds.has(r.id)).reverse();
-        freshOnes.forEach((r) => announceOrder(r));
+        const freshOnes = rows.filter((r) => !notifiedOrderIds.has(r.id)).reverse();
+        freshOnes.forEach((r) => triggerNewOrderAlert(r));
       }
 
       document.getElementById("orderCount").textContent = rows.length;
@@ -658,7 +629,7 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <span class="text-xs px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 font-medium">
-                  ${o.order_type === "delivery" ? "Uyga buyurtma" : ((o.table_number ? o.table_number + "-stolga buyurtma" : "Stolga buyurtma"))}
+                  ${o.order_type === "delivery" ? "Yetkazib berish" : "Stol № " + esc(o.table_number || "-")}
                 </span>
                 <div class="text-sm font-semibold text-white mt-1.5">${esc(o.customer_name || "Mijoz")}</div>
                 <div class="text-xs text-slate-400">${esc(o.customer_phone || "")} ${o.customer_address ? "• " + esc(o.customer_address) : ""}</div>
@@ -870,11 +841,7 @@
       await loadTables();
     }
 
-    document.addEventListener("click", unlockAudioContext, { once: true });
-
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = () => pickMaleVoice();
-    }
+    document.addEventListener("click", unlockAudio, { once: true });
 
     (function initSession() {
       try {
