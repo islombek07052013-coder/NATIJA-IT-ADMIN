@@ -66,6 +66,10 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="goToShopMenu()"
+          class="text-xs px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-bold transition cursor-pointer">
+          🍽 Menyuga o‘tish
+        </button>
         <button onclick="togglePingSound()" id="pingToggleBtn"
           class="text-xs px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold transition cursor-pointer">
           🔔 Bing ovozi: Yoniq
@@ -299,6 +303,20 @@
       return Number(val || 0).toLocaleString("uz-UZ") + " so‘m";
     }
 
+    function getDefaultMenuUrl() {
+      const saved = localStorage.getItem("natija_menu_base_url");
+      if (saved) return saved;
+      const loc = window.location.href.split("?")[0];
+      return loc.replace(/NATIJA-IT-ADMIN/gi, "NATIJA-IT-MENU");
+    }
+
+    function goToShopMenu() {
+      if (!currentShop) return;
+      const base = (document.getElementById("menuBaseUrl")?.value.trim() || getDefaultMenuUrl()).replace(/\/+$/, "");
+      const targetUrl = `${base}/?shop=${encodeURIComponent(currentShop.slug)}`;
+      window.open(targetUrl, "_blank", "noopener");
+    }
+
     function unlockAudio() {
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -308,14 +326,12 @@
       } catch {}
     }
 
-    // YOQIMLI "BING / PING" BILDIRISHNOMA OVOZI
     function playBingSound(force = false) {
       if (!pingEnabled && !force) return;
       try {
         unlockAudio();
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
-        // Asosiy "bing" ohangi + yumshoq ikkinchi aks-sado
         const notes = [
           { freq: 880, start: 0, dur: 0.35, peak: 0.24 },
           { freq: 1318.5, start: 0.08, dur: 0.45, peak: 0.14 }
@@ -429,13 +445,6 @@
       }
       el.src = v;
       box.classList.remove("hidden");
-    }
-
-    function getDefaultMenuUrl() {
-      const saved = localStorage.getItem("natija_menu_base_url");
-      if (saved) return saved;
-      const loc = window.location.href.split("?")[0];
-      return loc.replace(/NATIJA-IT-ADMIN/gi, "NATIJA-IT-MENU");
     }
 
     document.getElementById("menuBaseUrl").addEventListener("input", (e) => {
