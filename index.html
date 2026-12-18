@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Natija IT — Admin Panel (QR + Ovoz)</title>
+  <title>Natija IT — Admin Panel (Obshiy)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -259,16 +259,18 @@
 
     /* ================= QR-KOD YASASH ================= */
     function buildQr() {
-      const base = (document.getElementById("qrBaseUrl").value || "").trim();
+      const rawBase = (document.getElementById("qrBaseUrl").value || "").trim();
+      const base = rawBase.replace(/\/+$/, "") + "/";
       const table = (document.getElementById("qrTable").value || "1").trim();
-      const sep = base.includes("?") ? "&" : "?";
-      const finalUrl = `${base}${sep}shop=${encodeURIComponent(currentShop || "shop")}&table=${encodeURIComponent(table)}`;
+      const shop = currentShop || "firdavs-kabob";
+      const finalUrl = `${base}?shop=${encodeURIComponent(shop)}&table=${encodeURIComponent(table)}&view=menu`;
+
       document.getElementById("qrFinalUrl").value = finalUrl;
-      document.getElementById("qrLabel").textContent = `Stol #${table}`;
+      document.getElementById("qrLabel").textContent = `${shop} • Stol #${table}`;
 
       const box = document.getElementById("qrBox");
       box.innerHTML = "";
-      if (window.QRCode && base) {
+      if (window.QRCode && rawBase) {
         new QRCode(box, { text: finalUrl, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
       }
     }
