@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Natija IT — Admin Panel (Obshiy)</title>
+  <title>Natija IT — Admin Panel</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -13,7 +13,7 @@
     <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
       <div>
         <h1 class="text-xl font-extrabold">NATIJA-IT-ADMIN</h1>
-        <p class="text-xs text-slate-400">Taomlar, rasmlar, tannarx/foyda va buyurtmalar</p>
+        <p class="text-xs text-slate-400">Taomlar, rasmlar, tushishi/sotish foyda-minus va buyurtmalar</p>
       </div>
       <div class="flex items-center gap-2">
         <select id="shopSelect" onchange="onShopChange()" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold"></select>
@@ -21,14 +21,14 @@
       </div>
     </header>
 
-    <!-- KPI: TUSHUM / TANNARX / FOYDA-MINUS -->
+    <!-- KPI -->
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
         <div class="text-xs text-slate-400">Tushum (sotuv)</div>
         <div id="kpiRevenue" class="text-xl font-black text-white mt-1">0 so‘m</div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <div class="text-xs text-slate-400">Tannarx (tushishi)</div>
+        <div class="text-xs text-slate-400">Tushishi (tannarx)</div>
         <div id="kpiCost" class="text-xl font-black text-amber-300 mt-1">0 so‘m</div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
@@ -43,9 +43,8 @@
       <button type="button" id="tab-orders" onclick="switchAdminTab('orders')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">Buyurtmalar</button>
     </div>
 
-    <!-- TAOMLAR BO'LIMI -->
+    <!-- TAOMLAR -->
     <section id="sec-dishes" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- YANGI TAOM QO'SHISH -->
       <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
         <h2 class="text-base font-extrabold">Yangi taom qo‘shish</h2>
 
@@ -71,7 +70,7 @@
         <div id="addMarginPreview" class="text-xs font-bold text-emerald-400">1 donadan foyda: 0 so‘m</div>
 
         <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
-          <div class="text-xs font-bold text-slate-300">Taom rasmi (fayl yoki to‘g‘ridan-to‘g‘ri rasm linki)</div>
+          <div class="text-xs font-bold text-slate-300">Taom rasmi (fayl yoki rasm linki)</div>
           <input id="dishFile" type="file" accept="image/*" onchange="onDishFilePick(this)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-purple-600 file:text-white file:font-bold cursor-pointer" />
           <input id="dishImageUrl" type="url" oninput="previewDishImage(this.value)" placeholder="https://.../shashlik.jpg" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
           <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-900 h-44 flex items-center justify-center">
@@ -92,7 +91,6 @@
         <p id="dishMsg" class="text-xs font-bold text-emerald-400 min-h-[16px]"></p>
       </div>
 
-      <!-- MENYUDAGI TAOMLAR -->
       <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-extrabold">Menyudagi taomlar (<span id="dishCount">0</span>)</h2>
@@ -157,6 +155,8 @@
     const SUPABASE_KEY = "sb_publishable_VFIT3lpcW1bE67wpz-Ok4g_xknPxxB7";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const COST_KEY = "natija_dish_costs_v1";
+    let hasCostColumn = true;
     let shops = [];
     let currentShop = "";
     let dishesCache = [];
@@ -166,6 +166,19 @@
 
     const esc = (v) => String(v || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     const money = (n) => Number(n || 0).toLocaleString("uz-UZ") + " so‘m";
+
+    function readLocalCosts() {
+      try { return JSON.parse(localStorage.getItem(COST_KEY) || "{}"); } catch { return {}; }
+    }
+    function writeLocalCost(id, val) {
+      const map = readLocalCosts();
+      map[id] = Number(val || 0);
+      localStorage.setItem(COST_KEY, JSON.stringify(map));
+    }
+    function getDishCost(d) {
+      if (d && d.cost_price !== undefined && d.cost_price !== null) return Number(d.cost_price || 0);
+      return Number(readLocalCosts()[d.id] || 0);
+    }
 
     function updateAddMarginPreview() {
       const cost = Number(document.getElementById("dishCost").value || 0);
@@ -268,7 +281,7 @@
 
     async function addDish() {
       const name = document.getElementById("dishName").value.trim();
-      const cost_price = Number(document.getElementById("dishCost").value || 0);
+      const costVal = Number(document.getElementById("dishCost").value || 0);
       const price = Number(document.getElementById("dishPrice").value || 0);
       const category = document.getElementById("dishCategory").value.trim() || "Taomlar";
       const description = document.getElementById("dishDesc").value.trim();
@@ -287,11 +300,16 @@
           try { image = await uploadImageToStorage(pickedAddFile); }
           catch { image = document.getElementById("dishPreview").src || ""; }
         }
-        const { error } = await db.from("dishes").insert([{
-          id: "dish_" + Date.now(), shop_slug: currentShop, name, cost_price, price, category, description, image, available: true
-        }]);
+        const id = "dish_" + Date.now();
+        const basePayload = { id, shop_slug: currentShop, name, price, category, description, image, available: true };
+        let { error } = await db.from("dishes").insert([hasCostColumn ? { ...basePayload, cost_price: costVal } : basePayload]);
+        if (error && String(error.message || "").includes("cost_price")) {
+          hasCostColumn = false;
+          ({ error } = await db.from("dishes").insert([basePayload]));
+        }
         if (error) { msg.textContent = "Xato: " + error.message; return; }
 
+        writeLocalCost(id, costVal);
         document.getElementById("dishName").value = "";
         document.getElementById("dishCost").value = "";
         document.getElementById("dishPrice").value = "";
@@ -313,7 +331,7 @@
       pickedEditFile = null;
       document.getElementById("editId").value = d.id;
       document.getElementById("editName").value = d.name || "";
-      document.getElementById("editCost").value = d.cost_price || 0;
+      document.getElementById("editCost").value = getDishCost(d);
       document.getElementById("editPrice").value = d.price || 0;
       document.getElementById("editCategory").value = d.category || "Taomlar";
       document.getElementById("editDesc").value = d.description || "";
@@ -332,7 +350,7 @@
       const id = document.getElementById("editId").value;
       const existing = dishesCache.find((x) => x.id === id);
       const name = document.getElementById("editName").value.trim();
-      const cost_price = Number(document.getElementById("editCost").value || 0);
+      const costVal = Number(document.getElementById("editCost").value || 0);
       const price = Number(document.getElementById("editPrice").value || 0);
       const category = document.getElementById("editCategory").value.trim() || "Taomlar";
       const description = document.getElementById("editDesc").value.trim();
@@ -350,8 +368,16 @@
           try { image = await uploadImageToStorage(pickedEditFile); }
           catch { image = document.getElementById("editPreview").src || image; }
         } else if (rawUrl) { image = rawUrl; }
-        const { error } = await db.from("dishes").update({ name, cost_price, price, category, description, image }).eq("id", id);
+
+        const basePayload = { name, price, category, description, image };
+        let { error } = await db.from("dishes").update(hasCostColumn ? { ...basePayload, cost_price: costVal } : basePayload).eq("id", id);
+        if (error && String(error.message || "").includes("cost_price")) {
+          hasCostColumn = false;
+          ({ error } = await db.from("dishes").update(basePayload).eq("id", id));
+        }
         if (error) { warn.textContent = "Xato: " + error.message; return; }
+
+        writeLocalCost(id, costVal);
         closeEditModal();
         await loadDishes();
       } finally { btn.disabled = false; }
@@ -378,14 +404,11 @@
           });
         });
 
-      let revenue = 0;
-      let costTotal = 0;
-      let profitTotal = 0;
-
+      let revenue = 0, costTotal = 0, profitTotal = 0;
       dishesCache.forEach((d) => {
         const qty = soldMap[d.id] || 0;
         const price = Number(d.price || 0);
-        const cost = Number(d.cost_price || 0);
+        const cost = getDishCost(d);
         revenue += price * qty;
         costTotal += cost * qty;
         profitTotal += (price - cost) * qty;
@@ -409,7 +432,8 @@
         return;
       }
       listEl.innerHTML = dishesCache.map((d) => {
-        const unitProfit = Number(d.price || 0) - Number(d.cost_price || 0);
+        const cost = getDishCost(d);
+        const unitProfit = Number(d.price || 0) - cost;
         return `
           <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
@@ -418,7 +442,7 @@
                 <div class="font-extrabold text-sm truncate">${esc(d.name)}</div>
                 <div class="text-xs text-slate-400">${esc(d.category || "Taomlar")}</div>
                 <div class="text-xs mt-0.5">
-                  Tushishi: <b class="text-amber-300">${money(d.cost_price)}</b> • Sotish: <b class="text-white">${money(d.price)}</b> • Foyda: <b class="${unitProfit < 0 ? "text-rose-400" : "text-emerald-400"}">${unitProfit < 0 ? "−" : "+"}${money(Math.abs(unitProfit))}</b>
+                  Tushishi: <b class="text-amber-300">${money(cost)}</b> • Sotish: <b class="text-white">${money(d.price)}</b> • Foyda: <b class="${unitProfit < 0 ? "text-rose-400" : "text-emerald-400"}">${unitProfit < 0 ? "−" : "+"}${money(Math.abs(unitProfit))}</b>
                 </div>
               </div>
             </div>
