@@ -46,9 +46,9 @@
 
   <!-- ASOSIY ADMIN PANEL -->
   <div id="adminApp" class="hidden max-w-7xl mx-auto px-4 py-6 space-y-6">
-    <!-- Yangi buyurtma bing-signal banneri -->
+    <!-- Yangi buyurtma / schyot bing-signal banneri -->
     <div id="pingBanner" class="hidden bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 rounded-2xl p-4 flex items-center justify-between gap-3">
-      <div class="text-sm font-semibold" id="pingBannerText">🔔 Yangi buyurtma tushdi!</div>
+      <div class="text-sm font-semibold" id="pingBannerText">🔔 Yangi xabar!</div>
       <button onclick="document.getElementById('pingBanner').classList.add('hidden')"
         class="text-xs px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 cursor-pointer">
         Yopish
@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <!-- KUNLIK MA'LUMOT (STATISTIKA) -->
+    <!-- KUNLIK MOLIYA STATISTIKASI -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
       <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
         <div class="text-xs text-slate-400">Bugungi buyurtmalar</div>
@@ -100,19 +100,29 @@
         <div id="statTodayRevenue" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1">0 so‘m</div>
       </div>
       <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
-        <div class="text-xs text-slate-400">Tayyorlanmoqda</div>
-        <div id="statPreparingCount" class="text-2xl font-extrabold text-amber-300 mt-1">0</div>
+        <div class="text-xs text-slate-400">Bugungi xarajat</div>
+        <div id="statTodayExpense" class="text-xl sm:text-2xl font-extrabold text-rose-400 mt-1">0 so‘m</div>
       </div>
       <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
-        <div class="text-xs text-slate-400">Bugun yakunlangan</div>
-        <div id="statDoneCount" class="text-2xl font-extrabold text-sky-300 mt-1">0</div>
+        <div class="text-xs text-slate-400">Bugungi sof foyda</div>
+        <div id="statTodayProfit" class="text-xl sm:text-2xl font-extrabold text-sky-400 mt-1">0 so‘m</div>
       </div>
+    </div>
+
+    <!-- SCHYOT SO'RAGAN STOLLAR -->
+    <div id="billCallsSection" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 space-y-2.5">
+      <div class="text-sm font-bold text-rose-300">🧾 Schyot so‘ragan stollar</div>
+      <div id="billCallsList" class="flex flex-wrap gap-2"></div>
     </div>
 
     <div class="flex items-center gap-2 flex-wrap">
       <button onclick="showSection('orders')" id="tab-orders"
         class="px-4 py-2 rounded-xl text-sm font-semibold bg-purple-600 text-white cursor-pointer">
         Buyurtmalar (<span id="orderCount">0</span>)
+      </button>
+      <button onclick="showSection('expenses')" id="tab-expenses"
+        class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 cursor-pointer">
+        Xarajatlar (<span id="expenseCount">0</span>)
       </button>
       <button onclick="showSection('dishes')" id="tab-dishes"
         class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 cursor-pointer">
@@ -137,7 +147,37 @@
       </div>
     </div>
 
-    <!-- 2. TAOMLAR VA RASMLAR -->
+    <!-- 2. XARAJATLAR -->
+    <div id="sec-expenses" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-1 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 h-fit">
+        <h2 class="text-lg font-semibold text-white mb-4">Xarajat qo‘shish</h2>
+        <form id="expenseForm" class="space-y-3.5">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nima uchun? *</label>
+            <input id="eTitle" type="text" required placeholder="Masalan: Go‘sht, non, elektr..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Summa (so‘m) *</label>
+            <input id="eAmount" type="number" required min="1" placeholder="150000"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500" />
+          </div>
+          <button type="submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-sm transition cursor-pointer">
+            Xarajatni saqlash
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-2 bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
+        <h2 class="text-lg font-semibold text-white mb-4">Bugungi xarajatlar ro‘yxati</h2>
+        <div id="expensesList" class="space-y-2.5">
+          <div class="text-sm text-slate-400 py-6 text-center">Hozircha xarajat kiritilmagan.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. TAOMLAR VA RASMLAR -->
     <div id="sec-dishes" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="lg:col-span-1 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 h-fit">
         <h2 class="text-lg font-semibold text-white mb-4">Yangi taom qo‘shish</h2>
@@ -147,7 +187,6 @@
             <input id="dName" type="text" required placeholder="Masalan: Osh / Shashlik"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500" />
           </div>
-
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs text-slate-400 mb-1">Narxi (so‘m) *</label>
@@ -160,16 +199,12 @@
                 class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500" />
             </div>
           </div>
-
           <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5">
             <label class="block text-xs font-semibold text-purple-300">Taom rasmi (fayl tanlang yoki havola qo‘ying)</label>
-
             <input id="dImageFile" type="file" accept="image/*" onchange="handleFilePick(event)"
               class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-500 cursor-pointer" />
-
             <input id="dImage" type="text" oninput="updateImgPreview(this.value)" placeholder="Yoki rasm URL havolasini yopishtiring..."
               class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-purple-500" />
-
             <div id="imgPreviewBox" class="hidden pt-1">
               <img id="imgPreviewEl" src="" alt="Preview" class="w-full h-36 object-cover rounded-xl border border-slate-700"
                 onerror="document.getElementById('imgPreviewErr').classList.remove('hidden')"
@@ -177,13 +212,11 @@
               <p id="imgPreviewErr" class="hidden text-[11px] text-rose-400 mt-1">Bu havola ochilmadi — boshqa rasm manzili yoki fayl tanlang.</p>
             </div>
           </div>
-
           <div>
             <label class="block text-xs text-slate-400 mb-1">Tavsif</label>
             <textarea id="dDesc" rows="2" placeholder="Taom tarkibi haqida qisqacha..."
               class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500"></textarea>
           </div>
-
           <button type="submit" id="dSaveBtn"
             class="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm transition cursor-pointer">
             Taomni saqlash
@@ -205,17 +238,15 @@
       </div>
     </div>
 
-    <!-- 3. STOLLAR VA QR -->
+    <!-- 4. STOLLAR VA QR -->
     <div id="sec-tables" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="lg:col-span-1 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 h-fit space-y-4">
         <h2 class="text-lg font-semibold text-white">Stol va QR yaratish</h2>
-
         <div>
           <label class="block text-xs text-slate-400 mb-1">Mijoz menyusi sayt manzili (URL)</label>
           <input id="menuBaseUrl" type="url" placeholder="https://islombek07052013-coder.github.io/NATIJA-IT-MENU/"
             class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-sky-300 focus:outline-none focus:border-purple-500" />
         </div>
-
         <form id="tableForm" class="space-y-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Stol raqami *</label>
@@ -292,6 +323,7 @@
     let isFirstOrderLoad = true;
     const notifiedOrderIds = new Set();
     let audioCtx = null;
+    let lastRevenue = 0;
 
     function esc(str) {
       return String(str || "").replace(/[&<>"']/g, (m) => ({
@@ -313,8 +345,79 @@
     function goToShopMenu() {
       if (!currentShop) return;
       const base = (document.getElementById("menuBaseUrl")?.value.trim() || getDefaultMenuUrl()).replace(/\/+$/, "");
-      const targetUrl = `${base}/?shop=${encodeURIComponent(currentShop.slug)}`;
-      window.open(targetUrl, "_blank", "noopener");
+      window.open(`${base}/?shop=${encodeURIComponent(currentShop.slug)}`, "_blank", "noopener");
+    }
+
+    function getExpensesKey() {
+      return "natija_expenses_" + (currentShop ? currentShop.slug : "default");
+    }
+
+    function getExpenses() {
+      try {
+        return JSON.parse(localStorage.getItem(getExpensesKey()) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveExpenses(arr) {
+      localStorage.setItem(getExpensesKey(), JSON.stringify(arr));
+    }
+
+    function renderExpensesAndProfit() {
+      const all = getExpenses();
+      const todayList = all.filter((e) => isToday(e.created_at));
+      const totalExp = todayList.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const profit = lastRevenue - totalExp;
+
+      document.getElementById("expenseCount").textContent = todayList.length;
+      document.getElementById("statTodayExpense").textContent = formatSum(totalExp);
+      const profEl = document.getElementById("statTodayProfit");
+      profEl.textContent = formatSum(profit);
+      profEl.className = "text-xl sm:text-2xl font-extrabold mt-1 " + (profit >= 0 ? "text-sky-400" : "text-rose-400");
+
+      const list = document.getElementById("expensesList");
+      if (todayList.length === 0) {
+        list.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center">Bugun xarajat kiritilmagan.</div>`;
+        return;
+      }
+
+      list.innerHTML = todayList.map((e) => `
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-white">${esc(e.title)}</div>
+            <div class="text-xs text-slate-400">${esc(new Date(e.created_at).toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }))}</div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-bold text-rose-400">− ${formatSum(e.amount)}</span>
+            <button onclick="deleteExpense('${esc(e.id)}')" class="text-xs text-slate-400 hover:text-rose-400 cursor-pointer">O‘chirish</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("expenseForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("eTitle").value.trim();
+      const amount = Number(document.getElementById("eAmount").value || 0);
+      if (!title || amount <= 0) return;
+
+      const arr = getExpenses();
+      arr.unshift({
+        id: "exp_" + Date.now(),
+        title,
+        amount,
+        created_at: new Date().toISOString()
+      });
+      saveExpenses(arr);
+      e.target.reset();
+      renderExpensesAndProfit();
+    });
+
+    function deleteExpense(id) {
+      const arr = getExpenses().filter((e) => e.id !== id);
+      saveExpenses(arr);
+      renderExpensesAndProfit();
     }
 
     function unlockAudio() {
@@ -377,16 +480,17 @@
       notifiedOrderIds.add(order.id);
       playBingSound(false);
 
-      const label = order.order_type === "delivery"
-        ? "Uyga buyurtma"
-        : (order.table_number ? `${order.table_number}-stolga buyurtma` : "Stolga buyurtma");
-
       const banner = document.getElementById("pingBanner");
       const bannerText = document.getElementById("pingBannerText");
-      if (banner && bannerText) {
+      if (order.order_type === "bill" || order.status === "bill_requested") {
+        bannerText.textContent = `🧾 ${order.table_number || "?"}-stol SCHYOT so‘ramoqda!`;
+      } else {
+        const label = order.order_type === "delivery"
+          ? "Uyga buyurtma"
+          : (order.table_number ? `${order.table_number}-stolga buyurtma` : "Stolga buyurtma");
         bannerText.textContent = `🔔 ${label} tushdi! Jami: ${formatSum(order.total)}`;
-        banner.classList.remove("hidden");
       }
+      banner.classList.remove("hidden");
     }
 
     function isToday(isoStr) {
@@ -398,18 +502,15 @@
         d.getDate() === now.getDate();
     }
 
-    function updateDailyStats(rows) {
-      const todayRows = rows.filter((r) => isToday(r.created_at));
-      const todayRevenue = todayRows
+    function updateDailyStats(orderRows) {
+      const todayRows = orderRows.filter((r) => isToday(r.created_at) && r.order_type !== "bill");
+      lastRevenue = todayRows
         .filter((r) => r.status !== "cancelled")
         .reduce((sum, r) => sum + Number(r.total || 0), 0);
-      const preparingCount = rows.filter((r) => r.status === "preparing" || r.status === "new").length;
-      const doneTodayCount = todayRows.filter((r) => r.status === "done").length;
 
       document.getElementById("statTodayCount").textContent = todayRows.length;
-      document.getElementById("statTodayRevenue").textContent = formatSum(todayRevenue);
-      document.getElementById("statPreparingCount").textContent = preparingCount;
-      document.getElementById("statDoneCount").textContent = doneTodayCount;
+      document.getElementById("statTodayRevenue").textContent = formatSum(lastRevenue);
+      renderExpensesAndProfit();
     }
 
     function handleFilePick(e) {
@@ -424,8 +525,7 @@
           const scale = img.width > maxW ? (maxW / img.width) : 1;
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
           const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
           document.getElementById("dImage").value = dataUrl;
           updateImgPreview(dataUrl);
@@ -439,10 +539,7 @@
       const box = document.getElementById("imgPreviewBox");
       const el = document.getElementById("imgPreviewEl");
       const v = (url || "").trim();
-      if (!v) {
-        box.classList.add("hidden");
-        return;
-      }
+      if (!v) { box.classList.add("hidden"); return; }
       el.src = v;
       box.classList.remove("hidden");
     }
@@ -453,7 +550,7 @@
     });
 
     function showSection(name) {
-      ["orders", "dishes", "tables"].forEach((s) => {
+      ["orders", "expenses", "dishes", "tables"].forEach((s) => {
         document.getElementById("sec-" + s).classList.toggle("hidden", s !== name);
         const btn = document.getElementById("tab-" + s);
         btn.className = s === name
@@ -499,10 +596,7 @@
       btn.disabled = false;
       btn.textContent = "Saqlash";
 
-      if (error) {
-        alert("Xato: " + error.message);
-        return;
-      }
+      if (error) { alert("Xato: " + error.message); return; }
       currentShop = data;
       localStorage.setItem("natija_admin_session", JSON.stringify(currentShop));
       closeSettingsModal();
@@ -531,18 +625,9 @@
       lBtn.disabled = false;
       lBtn.textContent = "Kirish";
 
-      if (error) {
-        lErr.textContent = "Baza xatosi: " + error.message;
-        return;
-      }
-      if (!data) {
-        lErr.textContent = "Login yoki parol noto‘g‘ri!";
-        return;
-      }
-      if (!data.active) {
-        lErr.textContent = "Ushbu restoran Super Admin tomonidan to‘xtatilgan.";
-        return;
-      }
+      if (error) { lErr.textContent = "Baza xatosi: " + error.message; return; }
+      if (!data) { lErr.textContent = "Login yoki parol noto‘g‘ri!"; return; }
+      if (!data.active) { lErr.textContent = "Ushbu restoran Super Admin tomonidan to‘xtatilgan."; return; }
 
       localStorage.setItem("natija_admin_session", JSON.stringify(data));
       enterDashboard(data);
@@ -573,9 +658,7 @@
       setupRealtime();
 
       if (pollTimer) clearInterval(pollTimer);
-      pollTimer = setInterval(() => {
-        if (currentShop) loadOrders(false);
-      }, 2500);
+      pollTimer = setInterval(() => { if (currentShop) loadOrders(false); }, 2500);
     }
 
     function setupRealtime() {
@@ -612,17 +695,35 @@
         return;
       }
 
-      const rows = data || [];
-      updateDailyStats(rows);
+      const allRows = data || [];
+      updateDailyStats(allRows);
 
       if (initialSeed || isFirstOrderLoad) {
-        rows.forEach((r) => notifiedOrderIds.add(r.id));
+        allRows.forEach((r) => notifiedOrderIds.add(r.id));
         isFirstOrderLoad = false;
       } else {
-        const freshOnes = rows.filter((r) => !notifiedOrderIds.has(r.id)).reverse();
+        const freshOnes = allRows.filter((r) => !notifiedOrderIds.has(r.id)).reverse();
         freshOnes.forEach((r) => triggerNewOrderAlert(r));
       }
 
+      // Schyot so'ragan stollar
+      const billRows = allRows.filter((r) => (r.order_type === "bill" || r.status === "bill_requested") && r.status !== "done");
+      const billSec = document.getElementById("billCallsSection");
+      const billList = document.getElementById("billCallsList");
+      if (billRows.length > 0) {
+        billSec.classList.remove("hidden");
+        billList.innerHTML = billRows.map((b) => `
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-bold text-rose-100">
+            <span>Stol № ${esc(b.table_number || "?")}</span>
+            <button onclick="setOrderStatus('${esc(b.id)}', 'done')" class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold cursor-pointer">Yopildi</button>
+          </div>
+        `).join("");
+      } else {
+        billSec.classList.add("hidden");
+      }
+
+      // Oddiy buyurtmalar
+      const rows = allRows.filter((r) => r.order_type !== "bill");
       document.getElementById("orderCount").textContent = rows.length;
       if (rows.length === 0) {
         list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center col-span-full">Hozircha buyurtmalar yo‘q.</div>`;
@@ -647,11 +748,9 @@
                 ${statusLabels[o.status] || esc(o.status)}
               </span>
             </div>
-
             <div class="border-t border-slate-800/80 pt-2 space-y-1 text-xs text-slate-300">
               ${items.map((it) => `<div class="flex justify-between"><span>${esc(it.name)} × ${esc(it.qty)}</span><span>${formatSum((it.price || 0) * (it.qty || 1))}</span></div>`).join("")}
             </div>
-
             <div class="flex items-center justify-between border-t border-slate-800/80 pt-2">
               <span class="text-sm font-bold text-emerald-400">Jami: ${formatSum(o.total)}</span>
               <div class="flex gap-1.5">
@@ -687,22 +786,13 @@
       const { error } = await db.from("dishes").insert([{
         id: "dish_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         shop_slug: currentShop.slug,
-        name,
-        price,
-        category,
-        image,
-        description,
-        available: true
+        name, price, category, image, description, available: true
       }]);
 
       btn.disabled = false;
       btn.textContent = "Taomni saqlash";
 
-      if (error) {
-        dMsg.textContent = "Xato: " + error.message;
-        dMsg.className = "text-xs mt-3 text-rose-400 min-h-[18px]";
-        return;
-      }
+      if (error) { dMsg.textContent = "Xato: " + error.message; dMsg.className = "text-xs mt-3 text-rose-400 min-h-[18px]"; return; }
 
       e.target.reset();
       document.getElementById("imgPreviewBox").classList.add("hidden");
@@ -714,17 +804,10 @@
     async function loadDishes() {
       const { data, error } = await db.from("dishes").select("*").eq("shop_slug", currentShop.slug).order("created_at", { ascending: false });
       const list = document.getElementById("dishesList");
-      if (error) {
-        list.innerHTML = `<div class="text-sm text-rose-400 col-span-full">Xato: ${esc(error.message)}</div>`;
-        return;
-      }
+      if (error) { list.innerHTML = `<div class="text-sm text-rose-400 col-span-full">Xato: ${esc(error.message)}</div>`; return; }
       const rows = data || [];
       document.getElementById("dishCount").textContent = rows.length;
-      if (rows.length === 0) {
-        list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center col-span-full">Hozircha taom qo‘shilmagan.</div>`;
-        return;
-      }
-
+      if (rows.length === 0) { list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center col-span-full">Hozircha taom qo‘shilmagan.</div>`; return; }
       list.innerHTML = rows.map((d) => `
         <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex gap-3 justify-between">
           <div class="flex gap-3 min-w-0">
@@ -772,18 +855,13 @@
       const { error } = await db.from("tables").insert([{
         id: "tbl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         shop_slug: currentShop.slug,
-        table_number,
-        label
+        table_number, label
       }]);
 
       btn.disabled = false;
       btn.textContent = "Stol qo‘shish";
 
-      if (error) {
-        tMsg.textContent = "Xato: " + error.message;
-        tMsg.className = "text-xs text-rose-400 min-h-[18px]";
-        return;
-      }
+      if (error) { tMsg.textContent = "Xato: " + error.message; tMsg.className = "text-xs text-rose-400 min-h-[18px]"; return; }
 
       e.target.reset();
       tMsg.textContent = `${label} qo‘shildi!`;
@@ -794,16 +872,10 @@
     async function loadTables() {
       const { data, error } = await db.from("tables").select("*").eq("shop_slug", currentShop.slug).order("created_at", { ascending: true });
       const list = document.getElementById("tablesList");
-      if (error) {
-        list.innerHTML = `<div class="text-sm text-rose-400 col-span-full">Xato: ${esc(error.message)}</div>`;
-        return;
-      }
+      if (error) { list.innerHTML = `<div class="text-sm text-rose-400 col-span-full">Xato: ${esc(error.message)}</div>`; return; }
       const rows = data || [];
       document.getElementById("tableCount").textContent = rows.length;
-      if (rows.length === 0) {
-        list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center col-span-full">Hozircha stollar qo‘shilmagan.</div>`;
-        return;
-      }
+      if (rows.length === 0) { list.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center col-span-full">Hozircha stollar qo‘shilmagan.</div>`; return; }
 
       const base = (document.getElementById("menuBaseUrl").value.trim() || getDefaultMenuUrl()).replace(/\/+$/, "");
 
@@ -832,14 +904,7 @@
         const qrUrl = `${base}/?shop=${encodeURIComponent(currentShop.slug)}&table=${encodeURIComponent(t.table_number)}`;
         const target = document.getElementById("qrBox_" + idx);
         if (target && window.QRCode) {
-          new QRCode(target, {
-            text: qrUrl,
-            width: 130,
-            height: 130,
-            colorDark: "#0f172a",
-            colorLight: "#ffffff",
-            correctLevel: QRCode.CorrectLevel.M
-          });
+          new QRCode(target, { text: qrUrl, width: 130, height: 130, colorDark: "#0f172a", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
         }
       });
     }
