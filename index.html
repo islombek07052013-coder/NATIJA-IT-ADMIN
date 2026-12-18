@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Natija IT — Admin Panel</title>
+  <title>Natija IT — Admin Panel (QR + Ovoz)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100">
   <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
@@ -13,11 +14,19 @@
     <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
       <div>
         <h1 class="text-xl font-extrabold">NATIJA-IT-ADMIN</h1>
-        <p class="text-xs text-slate-400">Taomlar, rasmlar, tushishi/sotish foyda-minus va buyurtmalar</p>
+        <p class="text-xs text-slate-400">Taomlar, foyda/minus, buyurtmalar, QR-kod va ovozli ogohlantirish</p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <select id="shopSelect" onchange="onShopChange()" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold"></select>
-        <button type="button" onclick="refreshAll()" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold cursor-pointer">Yangilash</button>
+        <button type="button" id="soundToggleBtn" onclick="toggleSound()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold cursor-pointer">
+          Ovoz: Yoniq
+        </button>
+        <button type="button" onclick="playOrderAlert({ table_number: 'Test', total: 60000 })" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">
+          Ovozni tekshir
+        </button>
+        <button type="button" onclick="refreshAll()" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold cursor-pointer">
+          Yangilash
+        </button>
       </div>
     </header>
 
@@ -41,18 +50,17 @@
     <div class="flex flex-wrap gap-2">
       <button type="button" id="tab-dishes" onclick="switchAdminTab('dishes')" class="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white cursor-pointer">Taomlar va Rasmlar</button>
       <button type="button" id="tab-orders" onclick="switchAdminTab('orders')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">Buyurtmalar</button>
+      <button type="button" id="tab-qr" onclick="switchAdminTab('qr')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">QR-kod yasash</button>
     </div>
 
     <!-- TAOMLAR -->
     <section id="sec-dishes" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
         <h2 class="text-base font-extrabold">Yangi taom qo‘shish</h2>
-
         <div>
           <label class="block text-xs text-slate-400 mb-1">Taom nomi *</label>
           <input id="dishName" type="text" placeholder="Masalan: shashlik" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm" />
         </div>
-
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Tushishi *</label>
@@ -84,7 +92,6 @@
           <label class="block text-xs text-slate-400 mb-1">Tavsif</label>
           <textarea id="dishDesc" rows="2" placeholder="Taom tarkibi haqida qisqacha..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm"></textarea>
         </div>
-
         <button type="button" id="addDishBtn" onclick="addDish()" class="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 font-extrabold text-sm cursor-pointer">
           Taomni qo‘shish
         </button>
@@ -102,8 +109,40 @@
 
     <!-- BUYURTMALAR -->
     <section id="sec-orders" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-      <h2 class="text-base font-extrabold">Buyurtmalar</h2>
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-extrabold">Buyurtmalar (jonli ovozli)</h2>
+        <span id="liveBadge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">Realtime ulangan</span>
+      </div>
       <div id="ordersList" class="space-y-2.5 text-xs"></div>
+    </section>
+
+    <!-- QR-KOD YASASH -->
+    <section id="sec-qr" class="hidden grid grid-cols-1 md:grid-cols-12 gap-5">
+      <div class="md:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-extrabold">Stol uchun QR-kod yasash</h2>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Mijoz menyusi manzili (URL)</label>
+          <input id="qrBaseUrl" type="url" oninput="buildQr()" value="https://islombek07052013-coder.github.io/NATIJA-IT/" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Stol raqami</label>
+          <input id="qrTable" type="text" oninput="buildQr()" value="1" placeholder="1, 2, VIP-1..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Yakuniy havola</label>
+          <input id="qrFinalUrl" type="text" readonly class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-emerald-300" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="copyQrUrl()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">Havolani nusxalash</button>
+          <button type="button" onclick="downloadQrPng()" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold cursor-pointer">PNG yuklab olish</button>
+          <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold cursor-pointer">Chop etish</button>
+        </div>
+      </div>
+
+      <div class="md:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col items-center justify-center gap-3">
+        <div id="qrBox" class="bg-white p-4 rounded-2xl"></div>
+        <div id="qrLabel" class="text-sm font-extrabold text-slate-200">Stol #1</div>
+      </div>
     </section>
   </div>
 
@@ -157,302 +196,251 @@
 
     const COST_KEY = "natija_dish_costs_v1";
     let hasCostColumn = true;
-    let shops = [];
-    let currentShop = "";
-    let dishesCache = [];
-    let ordersCache = [];
-    let pickedAddFile = null;
-    let pickedEditFile = null;
+    let soundEnabled = true;
+    let audioCtx = null;
+    let seenOrderIds = new Set();
+    let realtimeChannel = null;
+
+    let shops = [], currentShop = "", dishesCache = [], ordersCache = [];
+    let pickedAddFile = null, pickedEditFile = null;
 
     const esc = (v) => String(v || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     const money = (n) => Number(n || 0).toLocaleString("uz-UZ") + " so‘m";
 
-    function readLocalCosts() {
-      try { return JSON.parse(localStorage.getItem(COST_KEY) || "{}"); } catch { return {}; }
-    }
-    function writeLocalCost(id, val) {
-      const map = readLocalCosts();
-      map[id] = Number(val || 0);
-      localStorage.setItem(COST_KEY, JSON.stringify(map));
-    }
-    function getDishCost(d) {
-      if (d && d.cost_price !== undefined && d.cost_price !== null) return Number(d.cost_price || 0);
-      return Number(readLocalCosts()[d.id] || 0);
+    /* ================= OVOZLI OGOHLANTIRISH ================= */
+    function unlockAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch {}
     }
 
+    function toggleSound() {
+      unlockAudio();
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("soundToggleBtn");
+      btn.textContent = soundEnabled ? "Ovoz: Yoniq" : "Ovoz: O‘chiq";
+      btn.className = "px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer " + (soundEnabled ? "bg-emerald-600 hover:bg-emerald-500" : "bg-slate-700 hover:bg-slate-600");
+    }
+
+    function playChime() {
+      try {
+        unlockAudio();
+        const now = audioCtx.currentTime;
+        [880, 1174.66, 1567.98].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.25, now + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.48);
+        });
+      } catch {}
+    }
+
+    function playOrderAlert(order) {
+      if (!soundEnabled) return;
+      playChime();
+      try {
+        if ("speechSynthesis" in window) {
+          const t = order?.table_number ? `${order.table_number}-stoldan` : "";
+          const msg = new SpeechSynthesisUtterance(`Yangi buyurtma! ${t} ${Number(order?.total || 0)} so‘m`);
+          msg.lang = "uz-UZ";
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(msg);
+        }
+      } catch {}
+    }
+
+    /* ================= QR-KOD YASASH ================= */
+    function buildQr() {
+      const base = (document.getElementById("qrBaseUrl").value || "").trim();
+      const table = (document.getElementById("qrTable").value || "1").trim();
+      const sep = base.includes("?") ? "&" : "?";
+      const finalUrl = `${base}${sep}shop=${encodeURIComponent(currentShop || "shop")}&table=${encodeURIComponent(table)}`;
+      document.getElementById("qrFinalUrl").value = finalUrl;
+      document.getElementById("qrLabel").textContent = `Stol #${table}`;
+
+      const box = document.getElementById("qrBox");
+      box.innerHTML = "";
+      if (window.QRCode && base) {
+        new QRCode(box, { text: finalUrl, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+      }
+    }
+
+    function copyQrUrl() {
+      const val = document.getElementById("qrFinalUrl").value;
+      navigator.clipboard?.writeText(val);
+    }
+
+    function downloadQrPng() {
+      const canvas = document.querySelector("#qrBox canvas");
+      const img = document.querySelector("#qrBox img");
+      const src = canvas ? canvas.toDataURL("image/png") : img?.src;
+      if (!src) return;
+      const a = document.createElement("a");
+      a.href = src;
+      a.download = `qr-${currentShop || "shop"}-stol-${document.getElementById("qrTable").value || "1"}.png`;
+      a.click();
+    }
+
+    /* ================= TANNARX & RASM ================= */
+    function readLocalCosts() { try { return JSON.parse(localStorage.getItem(COST_KEY) || "{}"); } catch { return {}; } }
+    function writeLocalCost(id, val) { const m = readLocalCosts(); m[id] = Number(val || 0); localStorage.setItem(COST_KEY, JSON.stringify(m)); }
+    function getDishCost(d) { return (d?.cost_price !== undefined && d?.cost_price !== null) ? Number(d.cost_price || 0) : Number(readLocalCosts()[d.id] || 0); }
+
     function updateAddMarginPreview() {
-      const cost = Number(document.getElementById("dishCost").value || 0);
-      const price = Number(document.getElementById("dishPrice").value || 0);
-      const diff = price - cost;
+      const diff = Number(document.getElementById("dishPrice").value || 0) - Number(document.getElementById("dishCost").value || 0);
       const el = document.getElementById("addMarginPreview");
       el.textContent = `1 donadan foyda: ${diff < 0 ? "−" : "+"}${money(Math.abs(diff))}`;
       el.className = diff < 0 ? "text-xs font-bold text-rose-400" : "text-xs font-bold text-emerald-400";
     }
 
-    function toProxyUrl(rawUrl) {
-      const clean = String(rawUrl || "").trim().replace(/^https?:\/\//i, "");
-      return `https://images.weserv.nl/?url=${encodeURIComponent(clean)}&w=800&output=webp`;
-    }
-
-    function isSearchPageUrl(url) {
-      const u = String(url || "").trim().toLowerCase();
-      return ["bing.com/images/search", "google.com/imgres", "yandex.ru/images/search"].some((p) => u.includes(p));
-    }
+    const toProxyUrl = (u) => `https://images.weserv.nl/?url=${encodeURIComponent(String(u || "").trim().replace(/^https?:\/\//i, ""))}&w=800&output=webp`;
+    const isSearchPageUrl = (u) => ["bing.com/images/search", "google.com/imgres", "yandex.ru/images/search"].some((p) => String(u || "").toLowerCase().includes(p));
 
     function loadImgWithFallback(imgEl, rawSrc, onSuccess, onFail) {
       const src = String(rawSrc || "").trim();
-      if (!src) { imgEl.classList.add("hidden"); if (onFail) onFail(""); return; }
-      if (src.startsWith("data:image/")) {
-        imgEl.onload = () => { imgEl.classList.remove("hidden"); if (onSuccess) onSuccess(src); };
-        imgEl.onerror = () => { imgEl.classList.add("hidden"); if (onFail) onFail("Rasm fayli buzilgan."); };
-        imgEl.src = src;
-        return;
-      }
-      if (isSearchPageUrl(src)) {
-        imgEl.classList.add("hidden");
-        if (onFail) onFail("Qidiruv sahifasi linki emas, rasmning o‘z linkini (Copy image address) qo‘ying.");
-        return;
-      }
+      if (!src) { imgEl.classList.add("hidden"); onFail?.(""); return; }
+      if (src.startsWith("data:image/")) { imgEl.onload = () => { imgEl.classList.remove("hidden"); onSuccess?.(src); }; imgEl.src = src; return; }
+      if (isSearchPageUrl(src)) { imgEl.classList.add("hidden"); onFail?.("Qidiruv sahifasi linki yaramaydi!"); return; }
       let triedProxy = false;
-      imgEl.onload = () => { imgEl.classList.remove("hidden"); if (onSuccess) onSuccess(imgEl.currentSrc || src); };
+      imgEl.onload = () => { imgEl.classList.remove("hidden"); onSuccess?.(imgEl.currentSrc || src); };
       imgEl.onerror = () => {
         if (!triedProxy) { triedProxy = true; imgEl.src = toProxyUrl(src); }
-        else { imgEl.classList.add("hidden"); if (onFail) onFail("Link ochilmadi — fayl yuklang yoki boshqa link bering."); }
+        else { imgEl.classList.add("hidden"); onFail?.("Link ochilmadi — fayl yuklang yoki boshqa link bering."); }
       };
       imgEl.src = src;
     }
 
     function previewDishImage(val) {
       pickedAddFile = null;
-      const img = document.getElementById("dishPreview");
-      const ph = document.getElementById("dishPreviewPlaceholder");
-      const warn = document.getElementById("dishImgWarning");
+      const img = document.getElementById("dishPreview"), ph = document.getElementById("dishPreviewPlaceholder"), warn = document.getElementById("dishImgWarning");
       if (!val.trim()) { img.classList.add("hidden"); ph.classList.remove("hidden"); warn.textContent = ""; return; }
       loadImgWithFallback(img, val, () => { ph.classList.add("hidden"); warn.textContent = ""; }, (r) => { ph.classList.remove("hidden"); warn.textContent = r; });
     }
-
     function onDishFilePick(input) {
-      const file = input.files?.[0];
-      if (!file) return;
-      pickedAddFile = file;
-      const reader = new FileReader();
-      reader.onload = () => {
-        document.getElementById("dishImageUrl").value = "";
-        const img = document.getElementById("dishPreview");
-        img.src = reader.result;
-        img.classList.remove("hidden");
-        document.getElementById("dishPreviewPlaceholder").classList.add("hidden");
-        document.getElementById("dishImgWarning").textContent = "";
-      };
-      reader.readAsDataURL(file);
+      const file = input.files?.[0]; if (!file) return; pickedAddFile = file;
+      const r = new FileReader();
+      r.onload = () => { document.getElementById("dishImageUrl").value = ""; const img = document.getElementById("dishPreview"); img.src = r.result; img.classList.remove("hidden"); document.getElementById("dishPreviewPlaceholder").classList.add("hidden"); document.getElementById("dishImgWarning").textContent = ""; };
+      r.readAsDataURL(file);
     }
-
     function previewEditImage(val) {
       pickedEditFile = null;
-      const img = document.getElementById("editPreview");
-      const warn = document.getElementById("editImgWarning");
+      const img = document.getElementById("editPreview"), warn = document.getElementById("editImgWarning");
       if (!val.trim()) { img.classList.add("hidden"); warn.textContent = ""; return; }
       loadImgWithFallback(img, val, () => { warn.textContent = ""; }, (r) => { warn.textContent = r; });
     }
-
     function onEditFilePick(input) {
-      const file = input.files?.[0];
-      if (!file) return;
-      pickedEditFile = file;
-      const reader = new FileReader();
-      reader.onload = () => {
-        document.getElementById("editImageUrl").value = "";
-        const img = document.getElementById("editPreview");
-        img.src = reader.result;
-        img.classList.remove("hidden");
-        document.getElementById("editImgWarning").textContent = "";
-      };
-      reader.readAsDataURL(file);
+      const file = input.files?.[0]; if (!file) return; pickedEditFile = file;
+      const r = new FileReader();
+      r.onload = () => { document.getElementById("editImageUrl").value = ""; const img = document.getElementById("editPreview"); img.src = r.result; img.classList.remove("hidden"); document.getElementById("editImgWarning").textContent = ""; };
+      r.readAsDataURL(file);
     }
-
     async function uploadImageToStorage(file) {
       const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
       const path = `${currentShop || "shop"}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
       const { error } = await db.storage.from("dishes").upload(path, file, { upsert: true });
       if (error) throw error;
-      const { data } = db.storage.from("dishes").getPublicUrl(path);
-      return data.publicUrl;
+      return db.storage.from("dishes").getPublicUrl(path).data.publicUrl;
     }
 
     async function addDish() {
-      const name = document.getElementById("dishName").value.trim();
-      const costVal = Number(document.getElementById("dishCost").value || 0);
-      const price = Number(document.getElementById("dishPrice").value || 0);
-      const category = document.getElementById("dishCategory").value.trim() || "Taomlar";
-      const description = document.getElementById("dishDesc").value.trim();
-      const rawUrl = document.getElementById("dishImageUrl").value.trim();
-      const msg = document.getElementById("dishMsg");
-      const btn = document.getElementById("addDishBtn");
-
+      const name = document.getElementById("dishName").value.trim(), costVal = Number(document.getElementById("dishCost").value || 0), price = Number(document.getElementById("dishPrice").value || 0);
+      const category = document.getElementById("dishCategory").value.trim() || "Taomlar", description = document.getElementById("dishDesc").value.trim(), rawUrl = document.getElementById("dishImageUrl").value.trim();
+      const msg = document.getElementById("dishMsg"), btn = document.getElementById("addDishBtn");
       if (!name || !price) { msg.textContent = "Taom nomi va sotish narxini kiriting!"; return; }
       if (!pickedAddFile && isSearchPageUrl(rawUrl)) { msg.textContent = "Qidiruv sahifasi linki yaramaydi!"; return; }
-
-      btn.disabled = true;
-      msg.textContent = "Saqlanmoqda...";
+      btn.disabled = true; msg.textContent = "Saqlanmoqda...";
       try {
         let image = rawUrl;
-        if (pickedAddFile) {
-          try { image = await uploadImageToStorage(pickedAddFile); }
-          catch { image = document.getElementById("dishPreview").src || ""; }
-        }
+        if (pickedAddFile) { try { image = await uploadImageToStorage(pickedAddFile); } catch { image = document.getElementById("dishPreview").src || ""; } }
         const id = "dish_" + Date.now();
-        const basePayload = { id, shop_slug: currentShop, name, price, category, description, image, available: true };
-        let { error } = await db.from("dishes").insert([hasCostColumn ? { ...basePayload, cost_price: costVal } : basePayload]);
-        if (error && String(error.message || "").includes("cost_price")) {
-          hasCostColumn = false;
-          ({ error } = await db.from("dishes").insert([basePayload]));
-        }
+        const base = { id, shop_slug: currentShop, name, price, category, description, image, available: true };
+        let { error } = await db.from("dishes").insert([hasCostColumn ? { ...base, cost_price: costVal } : base]);
+        if (error && String(error.message || "").includes("cost_price")) { hasCostColumn = false; ({ error } = await db.from("dishes").insert([base])); }
         if (error) { msg.textContent = "Xato: " + error.message; return; }
-
         writeLocalCost(id, costVal);
-        document.getElementById("dishName").value = "";
-        document.getElementById("dishCost").value = "";
-        document.getElementById("dishPrice").value = "";
-        document.getElementById("dishDesc").value = "";
-        document.getElementById("dishImageUrl").value = "";
-        document.getElementById("dishFile").value = "";
-        pickedAddFile = null;
-        document.getElementById("dishPreview").classList.add("hidden");
-        document.getElementById("dishPreviewPlaceholder").classList.remove("hidden");
-        updateAddMarginPreview();
-        msg.textContent = "✓ Taom qo‘shildi!";
-        await loadDishes();
+        ["dishName","dishCost","dishPrice","dishDesc","dishImageUrl","dishFile"].forEach((k) => document.getElementById(k).value = "");
+        pickedAddFile = null; document.getElementById("dishPreview").classList.add("hidden"); document.getElementById("dishPreviewPlaceholder").classList.remove("hidden");
+        updateAddMarginPreview(); msg.textContent = "✓ Taom qo‘shildi!"; await loadDishes();
       } finally { btn.disabled = false; }
     }
 
     function openEditModal(id) {
-      const d = dishesCache.find((x) => x.id === id);
-      if (!d) return;
-      pickedEditFile = null;
-      document.getElementById("editId").value = d.id;
-      document.getElementById("editName").value = d.name || "";
-      document.getElementById("editCost").value = getDishCost(d);
-      document.getElementById("editPrice").value = d.price || 0;
-      document.getElementById("editCategory").value = d.category || "Taomlar";
-      document.getElementById("editDesc").value = d.description || "";
-      document.getElementById("editImageUrl").value = (d.image || "").startsWith("data:") ? "" : (d.image || "");
-      document.getElementById("editFile").value = "";
-      document.getElementById("editImgWarning").textContent = "";
+      const d = dishesCache.find((x) => x.id === id); if (!d) return; pickedEditFile = null;
+      document.getElementById("editId").value = d.id; document.getElementById("editName").value = d.name || ""; document.getElementById("editCost").value = getDishCost(d);
+      document.getElementById("editPrice").value = d.price || 0; document.getElementById("editCategory").value = d.category || "Taomlar"; document.getElementById("editDesc").value = d.description || "";
+      document.getElementById("editImageUrl").value = (d.image || "").startsWith("data:") ? "" : (d.image || ""); document.getElementById("editFile").value = ""; document.getElementById("editImgWarning").textContent = "";
       const prev = document.getElementById("editPreview");
-      if (d.image) loadImgWithFallback(prev, d.image, null, (r) => { document.getElementById("editImgWarning").textContent = r; });
-      else prev.classList.add("hidden");
+      if (d.image) loadImgWithFallback(prev, d.image, null, (r) => document.getElementById("editImgWarning").textContent = r); else prev.classList.add("hidden");
       document.getElementById("editModal").classList.remove("hidden");
     }
-
     function closeEditModal() { document.getElementById("editModal").classList.add("hidden"); }
 
     async function saveDishEdit() {
-      const id = document.getElementById("editId").value;
-      const existing = dishesCache.find((x) => x.id === id);
-      const name = document.getElementById("editName").value.trim();
-      const costVal = Number(document.getElementById("editCost").value || 0);
-      const price = Number(document.getElementById("editPrice").value || 0);
-      const category = document.getElementById("editCategory").value.trim() || "Taomlar";
-      const description = document.getElementById("editDesc").value.trim();
-      const rawUrl = document.getElementById("editImageUrl").value.trim();
-      const warn = document.getElementById("editImgWarning");
-      const btn = document.getElementById("saveEditBtn");
-
+      const id = document.getElementById("editId").value, existing = dishesCache.find((x) => x.id === id);
+      const name = document.getElementById("editName").value.trim(), costVal = Number(document.getElementById("editCost").value || 0), price = Number(document.getElementById("editPrice").value || 0);
+      const category = document.getElementById("editCategory").value.trim() || "Taomlar", description = document.getElementById("editDesc").value.trim(), rawUrl = document.getElementById("editImageUrl").value.trim();
+      const warn = document.getElementById("editImgWarning"), btn = document.getElementById("saveEditBtn");
       if (!name || !price) { warn.textContent = "Nomi va sotish narxini kiriting!"; return; }
       if (!pickedEditFile && rawUrl && isSearchPageUrl(rawUrl)) { warn.textContent = "Qidiruv sahifasi linki yaramaydi!"; return; }
-
       btn.disabled = true;
       try {
         let image = existing?.image || "";
-        if (pickedEditFile) {
-          try { image = await uploadImageToStorage(pickedEditFile); }
-          catch { image = document.getElementById("editPreview").src || image; }
-        } else if (rawUrl) { image = rawUrl; }
-
-        const basePayload = { name, price, category, description, image };
-        let { error } = await db.from("dishes").update(hasCostColumn ? { ...basePayload, cost_price: costVal } : basePayload).eq("id", id);
-        if (error && String(error.message || "").includes("cost_price")) {
-          hasCostColumn = false;
-          ({ error } = await db.from("dishes").update(basePayload).eq("id", id));
-        }
+        if (pickedEditFile) { try { image = await uploadImageToStorage(pickedEditFile); } catch { image = document.getElementById("editPreview").src || image; } }
+        else if (rawUrl) image = rawUrl;
+        const base = { name, price, category, description, image };
+        let { error } = await db.from("dishes").update(hasCostColumn ? { ...base, cost_price: costVal } : base).eq("id", id);
+        if (error && String(error.message || "").includes("cost_price")) { hasCostColumn = false; ({ error } = await db.from("dishes").update(base).eq("id", id)); }
         if (error) { warn.textContent = "Xato: " + error.message; return; }
-
-        writeLocalCost(id, costVal);
-        closeEditModal();
-        await loadDishes();
+        writeLocalCost(id, costVal); closeEditModal(); await loadDishes();
       } finally { btn.disabled = false; }
     }
 
-    async function toggleAvailable(id, current) {
-      await db.from("dishes").update({ available: !current }).eq("id", id);
-      await loadDishes();
-    }
-
-    async function deleteDish(id) {
-      if (!confirm("Taomni o‘chirasizmi?")) return;
-      await db.from("dishes").delete().eq("id", id);
-      await loadDishes();
-    }
+    async function toggleAvailable(id, cur) { await db.from("dishes").update({ available: !cur }).eq("id", id); await loadDishes(); }
+    async function deleteDish(id) { if (!confirm("Taomni o‘chirasizmi?")) return; await db.from("dishes").delete().eq("id", id); await loadDishes(); }
 
     function renderFinanceSummary() {
       const soldMap = {};
-      ordersCache
-        .filter((o) => o.status !== "cancelled" && o.status !== "bill_requested")
-        .forEach((o) => {
-          (o.items || []).forEach((it) => {
-            soldMap[it.id] = (soldMap[it.id] || 0) + Number(it.qty || 0);
-          });
-        });
-
-      let revenue = 0, costTotal = 0, profitTotal = 0;
-      dishesCache.forEach((d) => {
-        const qty = soldMap[d.id] || 0;
-        const price = Number(d.price || 0);
-        const cost = getDishCost(d);
-        revenue += price * qty;
-        costTotal += cost * qty;
-        profitTotal += (price - cost) * qty;
-      });
-
-      document.getElementById("kpiRevenue").textContent = money(revenue);
-      document.getElementById("kpiCost").textContent = money(costTotal);
+      ordersCache.filter((o) => o.status !== "cancelled" && o.status !== "bill_requested").forEach((o) => (o.items || []).forEach((it) => { soldMap[it.id] = (soldMap[it.id] || 0) + Number(it.qty || 0); }));
+      let rev = 0, costSum = 0, prof = 0;
+      dishesCache.forEach((d) => { const q = soldMap[d.id] || 0, p = Number(d.price || 0), c = getDishCost(d); rev += p * q; costSum += c * q; prof += (p - c) * q; });
+      document.getElementById("kpiRevenue").textContent = money(rev);
+      document.getElementById("kpiCost").textContent = money(costSum);
       const pEl = document.getElementById("kpiProfit");
-      pEl.textContent = (profitTotal < 0 ? "−" : "") + money(Math.abs(profitTotal));
-      pEl.className = profitTotal < 0 ? "text-xl font-black text-rose-400 mt-1" : "text-xl font-black text-emerald-400 mt-1";
+      pEl.textContent = (prof < 0 ? "−" : "") + money(Math.abs(prof));
+      pEl.className = prof < 0 ? "text-xl font-black text-rose-400 mt-1" : "text-xl font-black text-emerald-400 mt-1";
     }
 
     async function loadDishes() {
       const { data } = await db.from("dishes").select("*").eq("shop_slug", currentShop).order("created_at", { ascending: false });
-      dishesCache = data || [];
-      renderFinanceSummary();
+      dishesCache = data || []; renderFinanceSummary();
       document.getElementById("dishCount").textContent = dishesCache.length;
       const listEl = document.getElementById("dishesList");
-      if (!dishesCache.length) {
-        listEl.innerHTML = `<div class="text-xs text-slate-500 text-center py-8">Hozircha taom qo‘shilmagan.</div>`;
-        return;
-      }
+      if (!dishesCache.length) { listEl.innerHTML = `<div class="text-xs text-slate-500 text-center py-8">Hozircha taom qo‘shilmagan.</div>`; return; }
       listEl.innerHTML = dishesCache.map((d) => {
-        const cost = getDishCost(d);
-        const unitProfit = Number(d.price || 0) - cost;
-        return `
-          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <img data-dish-img="${esc(d.image || "")}" alt="${esc(d.name)}" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-slate-900 hidden" />
-              <div class="min-w-0">
-                <div class="font-extrabold text-sm truncate">${esc(d.name)}</div>
-                <div class="text-xs text-slate-400">${esc(d.category || "Taomlar")}</div>
-                <div class="text-xs mt-0.5">
-                  Tushishi: <b class="text-amber-300">${money(cost)}</b> • Sotish: <b class="text-white">${money(d.price)}</b> • Foyda: <b class="${unitProfit < 0 ? "text-rose-400" : "text-emerald-400"}">${unitProfit < 0 ? "−" : "+"}${money(Math.abs(unitProfit))}</b>
-                </div>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              <button type="button" onclick="openEditModal('${esc(d.id)}')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-bold cursor-pointer">Tahrirlash</button>
-              <button type="button" onclick="toggleAvailable('${esc(d.id)}', ${d.available !== false})" class="px-3 py-1.5 rounded-xl ${d.available !== false ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"} text-xs font-bold cursor-pointer">${d.available !== false ? "Sotuvda" : "Tugagan"}</button>
-              <button type="button" onclick="deleteDish('${esc(d.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer">O‘chirish</button>
+        const cost = getDishCost(d), up = Number(d.price || 0) - cost;
+        return `<div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <img data-dish-img="${esc(d.image || "")}" alt="${esc(d.name)}" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-slate-900 hidden" />
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm truncate">${esc(d.name)}</div>
+              <div class="text-xs text-slate-400">${esc(d.category || "Taomlar")}</div>
+              <div class="text-xs mt-0.5">Tushishi: <b class="text-amber-300">${money(cost)}</b> • Sotish: <b class="text-white">${money(d.price)}</b> • Foyda: <b class="${up < 0 ? "text-rose-400" : "text-emerald-400"}">${up < 0 ? "−" : "+"}${money(Math.abs(up))}</b></div>
             </div>
           </div>
-        `;
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openEditModal('${esc(d.id)}')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-bold cursor-pointer">Tahrirlash</button>
+            <button type="button" onclick="toggleAvailable('${esc(d.id)}', ${d.available !== false})" class="px-3 py-1.5 rounded-xl ${d.available !== false ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"} text-xs font-bold cursor-pointer">${d.available !== false ? "Sotuvda" : "Tugagan"}</button>
+            <button type="button" onclick="deleteDish('${esc(d.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer">O‘chirish</button>
+          </div>
+        </div>`;
       }).join("");
       listEl.querySelectorAll("img[data-dish-img]").forEach((img) => loadImgWithFallback(img, img.getAttribute("data-dish-img")));
     }
@@ -460,32 +448,50 @@
     async function loadOrders() {
       const { data } = await db.from("orders").select("*").eq("shop_slug", currentShop).order("created_at", { ascending: false }).limit(100);
       ordersCache = data || [];
+      ordersCache.forEach((o) => seenOrderIds.add(o.id));
       renderFinanceSummary();
       document.getElementById("ordersList").innerHTML = ordersCache.length
         ? ordersCache.map((o) => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex justify-between"><div><b>${esc(o.customer_name || "Mijoz")}</b> • Stol: ${esc(o.table_number || "—")}</div><div class="text-emerald-400 font-bold">${money(o.total)}</div></div>`).join("")
         : `<div class="text-slate-500">Buyurtmalar yo‘q.</div>`;
     }
 
+    function subscribeOrdersRealtime() {
+      if (realtimeChannel) db.removeChannel(realtimeChannel);
+      realtimeChannel = db.channel("orders_" + currentShop)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders", filter: `shop_slug=eq.${currentShop}` }, async (payload) => {
+          const ord = payload.new;
+          if (!ord || seenOrderIds.has(ord.id)) return;
+          seenOrderIds.add(ord.id);
+          playOrderAlert(ord);
+          await loadOrders();
+        })
+        .subscribe((status) => {
+          const b = document.getElementById("liveBadge");
+          if (b) b.textContent = status === "SUBSCRIBED" ? "Realtime ulangan" : status;
+        });
+    }
+
     function switchAdminTab(tab) {
-      ["dishes", "orders"].forEach((t) => {
+      ["dishes", "orders", "qr"].forEach((t) => {
         document.getElementById("sec-" + t).classList.toggle("hidden", t !== tab);
         document.getElementById("tab-" + t).className = "px-4 py-2 rounded-xl text-xs font-bold cursor-pointer " + (t === tab ? "bg-purple-600 text-white" : "bg-slate-800 text-slate-300");
       });
       if (tab === "orders") loadOrders();
+      if (tab === "qr") buildQr();
     }
 
-    function onShopChange() { currentShop = document.getElementById("shopSelect").value; refreshAll(); }
+    function onShopChange() { currentShop = document.getElementById("shopSelect").value; subscribeOrdersRealtime(); buildQr(); refreshAll(); }
     async function refreshAll() { await Promise.all([loadOrders(), loadDishes()]); }
 
     async function initAdmin() {
       const { data } = await db.from("restaurants").select("slug,name").order("created_at", { ascending: false });
       shops = data || [];
-      const sel = document.getElementById("shopSelect");
-      sel.innerHTML = shops.map((s) => `<option value="${esc(s.slug)}">${esc(s.name)} (${esc(s.slug)})</option>`).join("");
+      document.getElementById("shopSelect").innerHTML = shops.map((s) => `<option value="${esc(s.slug)}">${esc(s.name)} (${esc(s.slug)})</option>`).join("");
       currentShop = shops[0]?.slug || "";
-      if (currentShop) await refreshAll();
+      if (currentShop) { subscribeOrdersRealtime(); buildQr(); await refreshAll(); }
     }
 
+    document.addEventListener("click", unlockAudio, { once: true });
     initAdmin();
   </script>
 </body>
