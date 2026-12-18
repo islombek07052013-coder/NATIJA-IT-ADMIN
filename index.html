@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Natija IT — Admin Panel</title>
+  <title>Natija IT — Admin Panel (Obshiy)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -13,13 +13,29 @@
     <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
       <div>
         <h1 class="text-xl font-extrabold">NATIJA-IT-ADMIN</h1>
-        <p class="text-xs text-slate-400">Menyu, narx va rasmlarni boshqarish paneli</p>
+        <p class="text-xs text-slate-400">Taomlar, rasmlar, buyurtmalar, xarajatlar va foyda/minus</p>
       </div>
       <div class="flex items-center gap-2">
         <select id="shopSelect" onchange="onShopChange()" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold"></select>
         <button type="button" onclick="refreshAll()" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold cursor-pointer">Yangilash</button>
       </div>
     </header>
+
+    <!-- KPI: TUSHUM / XARAJAT / FOYDA-MINUS -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="text-xs text-slate-400">Tushum (sotuv)</div>
+        <div id="kpiRevenue" class="text-xl font-black text-white mt-1">0 so‘m</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="text-xs text-slate-400">Xarajatlar</div>
+        <div id="kpiExpenses" class="text-xl font-black text-amber-300 mt-1">0 so‘m</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="text-xs text-slate-400">Foyda / Minus</div>
+        <div id="kpiProfit" class="text-xl font-black text-emerald-400 mt-1">0 so‘m</div>
+      </div>
+    </section>
 
     <!-- TABS -->
     <div class="flex flex-wrap gap-2">
@@ -51,14 +67,14 @@
         </div>
 
         <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
-          <div class="text-xs font-bold text-slate-300">Taom rasmi (fayl tanlang yoki to‘g‘ridan-to‘g‘ri rasm havolasi)</div>
+          <div class="text-xs font-bold text-slate-300">Taom rasmi (fayl yoki rasm linki)</div>
           <input id="dishFile" type="file" accept="image/*" onchange="onDishFilePick(this)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-purple-600 file:text-white file:font-bold cursor-pointer" />
           <input id="dishImageUrl" type="url" oninput="previewDishImage(this.value)" placeholder="https://.../shashlik.jpg" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
           <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-900 h-44 flex items-center justify-center">
             <img id="dishPreview" src="" alt="Preview" class="w-full h-full object-cover hidden" />
             <span id="dishPreviewPlaceholder" class="text-xs text-slate-500">Rasm ko‘rinishi shu yerda chiqadi</span>
           </div>
-          <p id="dishImgWarning" class="text-xs text-rose-400 font-semibold min-h-[16px]"></p>
+          <p id="dishImgWarning" class="text-xs text-amber-300 font-semibold min-h-[16px]"></p>
         </div>
 
         <div>
@@ -92,7 +108,7 @@
     <section id="sec-expenses" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
       <h2 class="text-base font-extrabold">Xarajatlar</h2>
       <div class="flex flex-wrap gap-2">
-        <input id="expTitle" type="text" placeholder="Xarajat nomi" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs flex-1" />
+        <input id="expTitle" type="text" placeholder="Xarajat nomi (masalan: go‘sht, ko‘mir)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs flex-1" />
         <input id="expAmount" type="number" placeholder="Summa" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs w-36" />
         <button type="button" onclick="addExpense()" class="px-4 py-2 rounded-xl bg-purple-600 text-xs font-bold cursor-pointer">Qo‘shish</button>
       </div>
@@ -100,7 +116,7 @@
     </section>
   </div>
 
-  <!-- TAHRIRLASH MODALI (NARX + RASM + KATEGORIYA) -->
+  <!-- TAHRIRLASH MODALI -->
   <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 flex items-center justify-center">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-3">
       <div class="flex items-center justify-between">
@@ -123,11 +139,11 @@
         </div>
       </div>
       <div class="space-y-2">
-        <label class="block text-xs text-slate-400">Yangi rasm (fayl yoki havola)</label>
+        <label class="block text-xs text-slate-400">Yangi rasm (fayl yoki link)</label>
         <input id="editFile" type="file" accept="image/*" onchange="onEditFilePick(this)" class="block w-full text-xs text-slate-400" />
         <input id="editImageUrl" type="url" oninput="previewEditImage(this.value)" placeholder="https://.../shashlik.jpg" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs" />
         <img id="editPreview" src="" alt="Edit preview" class="w-full h-36 object-cover rounded-xl border border-slate-800 hidden" />
-        <p id="editImgWarning" class="text-xs text-rose-400 font-semibold min-h-[16px]"></p>
+        <p id="editImgWarning" class="text-xs text-amber-300 font-semibold min-h-[16px]"></p>
       </div>
       <div>
         <label class="block text-xs text-slate-400 mb-1">Tavsif</label>
@@ -147,54 +163,77 @@
     let shops = [];
     let currentShop = "";
     let dishesCache = [];
+    let ordersCache = [];
+    let expensesCache = [];
     let pickedAddFile = null;
     let pickedEditFile = null;
 
     const esc = (v) => String(v || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     const money = (n) => Number(n || 0).toLocaleString("uz-UZ") + " so‘m";
 
-    function validateImageUrl(url) {
-      const u = (url || "").trim();
-      if (!u) return { ok: true, url: "" };
-      if (u.startsWith("data:image/")) return { ok: true, url: u };
-      const bad = ["bing.com/images/search", "google.com/imgres", "yandex.ru/images/search", "/search?"];
-      if (bad.some((p) => u.toLowerCase().includes(p))) {
-        return { ok: false, reason: "Bu qidiruv sahifasi! Rasm ustida o‘ng tugma → 'Copy image address' qiling yoki fayl tanlang." };
-      }
-      return { ok: true, url: u };
+    function toProxyUrl(rawUrl) {
+      const clean = String(rawUrl || "").trim().replace(/^https?:\/\//i, "");
+      return `https://images.weserv.nl/?url=${encodeURIComponent(clean)}&w=800&output=webp`;
     }
 
-    function setPreview(imgEl, phEl, warnEl, src) {
-      const check = validateImageUrl(src);
-      if (!check.ok) {
-        warnEl.textContent = check.reason;
+    function isSearchPageUrl(url) {
+      const u = String(url || "").trim().toLowerCase();
+      return ["bing.com/images/search", "google.com/imgres", "yandex.ru/images/search"].some((p) => u.includes(p));
+    }
+
+    function loadImgWithFallback(imgEl, rawSrc, onSuccess, onFail) {
+      const src = String(rawSrc || "").trim();
+      if (!src) {
         imgEl.classList.add("hidden");
-        if (phEl) phEl.classList.remove("hidden");
-        return false;
+        if (onFail) onFail("");
+        return;
       }
-      warnEl.textContent = "";
-      if (!check.url) {
+      if (src.startsWith("data:image/")) {
+        imgEl.onload = () => { imgEl.classList.remove("hidden"); if (onSuccess) onSuccess(src); };
+        imgEl.onerror = () => { imgEl.classList.add("hidden"); if (onFail) onFail("Rasm fayli buzilgan."); };
+        imgEl.src = src;
+        return;
+      }
+      if (isSearchPageUrl(src)) {
         imgEl.classList.add("hidden");
-        if (phEl) phEl.classList.remove("hidden");
-        return true;
+        if (onFail) onFail("Bu qidiruv sahifasi! Rasm ustida o‘ng tugma → 'Copy image address' bosing.");
+        return;
       }
+
+      let triedProxy = false;
       imgEl.onload = () => {
         imgEl.classList.remove("hidden");
-        if (phEl) phEl.classList.add("hidden");
-        warnEl.textContent = "";
+        if (onSuccess) onSuccess(imgEl.currentSrc || src);
       };
       imgEl.onerror = () => {
-        imgEl.classList.add("hidden");
-        if (phEl) phEl.classList.remove("hidden");
-        warnEl.textContent = "Bu havola ochilmadi — boshqa rasm manzili yoki fayl tanlang.";
+        if (!triedProxy) {
+          triedProxy = true;
+          imgEl.src = toProxyUrl(src);
+        } else {
+          imgEl.classList.add("hidden");
+          if (onFail) onFail("Link ochilmadi — rasmni fayl qilib yuklang (Storage) yoki boshqa link bering.");
+        }
       };
-      imgEl.src = check.url;
-      return true;
+      imgEl.src = src;
     }
 
     function previewDishImage(val) {
       pickedAddFile = null;
-      setPreview(document.getElementById("dishPreview"), document.getElementById("dishPreviewPlaceholder"), document.getElementById("dishImgWarning"), val);
+      const img = document.getElementById("dishPreview");
+      const ph = document.getElementById("dishPreviewPlaceholder");
+      const warn = document.getElementById("dishImgWarning");
+      if (!val.trim()) {
+        img.classList.add("hidden");
+        ph.classList.remove("hidden");
+        warn.textContent = "";
+        return;
+      }
+      loadImgWithFallback(
+        img,
+        val,
+        () => { ph.classList.add("hidden"); warn.textContent = ""; },
+        (reason) => { ph.classList.remove("hidden"); warn.textContent = reason; }
+      );
     }
 
     function onDishFilePick(input) {
@@ -215,7 +254,15 @@
 
     function previewEditImage(val) {
       pickedEditFile = null;
-      setPreview(document.getElementById("editPreview"), null, document.getElementById("editImgWarning"), val);
+      const img = document.getElementById("editPreview");
+      const warn = document.getElementById("editImgWarning");
+      if (!val.trim()) { img.classList.add("hidden"); warn.textContent = ""; return; }
+      loadImgWithFallback(
+        img,
+        val,
+        () => { warn.textContent = ""; },
+        (reason) => { warn.textContent = reason; }
+      );
     }
 
     function onEditFilePick(input) {
@@ -247,36 +294,29 @@
       const price = Number(document.getElementById("dishPrice").value);
       const category = document.getElementById("dishCategory").value.trim() || "Taomlar";
       const description = document.getElementById("dishDesc").value.trim();
+      const rawUrl = document.getElementById("dishImageUrl").value.trim();
       const msg = document.getElementById("dishMsg");
       const btn = document.getElementById("addDishBtn");
 
       if (!name || !price) { msg.textContent = "Taom nomi va narxini kiriting!"; return; }
+      if (!pickedAddFile && isSearchPageUrl(rawUrl)) {
+        msg.textContent = "Qidiruv sahifasi linki emas, to‘g‘ridan-to‘g‘ri rasm linki yoki fayl tanlang!";
+        return;
+      }
 
-      let image = "";
+      btn.disabled = true;
+      msg.textContent = "Saqlanmoqda...";
       try {
-        btn.disabled = true;
-        msg.textContent = "Saqlanmoqda...";
+        let image = rawUrl;
         if (pickedAddFile) {
-          try {
-            image = await uploadImageToStorage(pickedAddFile);
-          } catch {
-            // Storage bucket bo'lmasa dataURL fallback
-            image = document.getElementById("dishPreview").src || "";
-          }
-        } else {
-          const check = validateImageUrl(document.getElementById("dishImageUrl").value);
-          if (!check.ok) { msg.textContent = check.reason; return; }
-          image = check.url;
+          try { image = await uploadImageToStorage(pickedAddFile); }
+          catch { image = document.getElementById("dishPreview").src || ""; }
         }
 
         const { error } = await db.from("dishes").insert([{
           id: "dish_" + Date.now(),
           shop_slug: currentShop,
-          name,
-          price,
-          category,
-          description,
-          image,
+          name, price, category, description, image,
           available: true
         }]);
         if (error) { msg.textContent = "Xato: " + error.message; return; }
@@ -309,14 +349,12 @@
       document.getElementById("editFile").value = "";
       document.getElementById("editImgWarning").textContent = "";
       const prev = document.getElementById("editPreview");
-      if (d.image) { prev.src = d.image; prev.classList.remove("hidden"); }
-      else { prev.classList.add("hidden"); }
+      if (d.image) loadImgWithFallback(prev, d.image, null, (r) => { document.getElementById("editImgWarning").textContent = r; });
+      else prev.classList.add("hidden");
       document.getElementById("editModal").classList.remove("hidden");
     }
 
-    function closeEditModal() {
-      document.getElementById("editModal").classList.add("hidden");
-    }
+    function closeEditModal() { document.getElementById("editModal").classList.add("hidden"); }
 
     async function saveDishEdit() {
       const id = document.getElementById("editId").value;
@@ -325,21 +363,24 @@
       const price = Number(document.getElementById("editPrice").value);
       const category = document.getElementById("editCategory").value.trim() || "Taomlar";
       const description = document.getElementById("editDesc").value.trim();
+      const rawUrl = document.getElementById("editImageUrl").value.trim();
       const warn = document.getElementById("editImgWarning");
       const btn = document.getElementById("saveEditBtn");
 
       if (!name || !price) { warn.textContent = "Nomi va narxni kiriting!"; return; }
+      if (!pickedEditFile && rawUrl && isSearchPageUrl(rawUrl)) {
+        warn.textContent = "Qidiruv sahifasi linki yaramaydi!";
+        return;
+      }
 
-      let image = existing?.image || "";
+      btn.disabled = true;
       try {
-        btn.disabled = true;
+        let image = existing?.image || "";
         if (pickedEditFile) {
           try { image = await uploadImageToStorage(pickedEditFile); }
           catch { image = document.getElementById("editPreview").src || image; }
-        } else {
-          const check = validateImageUrl(document.getElementById("editImageUrl").value);
-          if (!check.ok) { warn.textContent = check.reason; return; }
-          if (check.url) image = check.url;
+        } else if (rawUrl) {
+          image = rawUrl;
         }
 
         const { error } = await db.from("dishes").update({ name, price, category, description, image }).eq("id", id);
@@ -366,38 +407,67 @@
       const { data } = await db.from("dishes").select("*").eq("shop_slug", currentShop).order("created_at", { ascending: false });
       dishesCache = data || [];
       document.getElementById("dishCount").textContent = dishesCache.length;
-      document.getElementById("dishesList").innerHTML = dishesCache.length
-        ? dishesCache.map((d) => `
-          <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              ${d.image ? `<img src="${esc(d.image)}" alt="${esc(d.name)}" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-slate-900" onerror="this.style.display='none'" />` : `<div class="w-16 h-16 rounded-xl bg-slate-900 flex items-center justify-center text-[10px] text-slate-500 shrink-0">Rasm yo‘q</div>`}
-              <div class="min-w-0">
-                <div class="font-extrabold text-sm truncate">${esc(d.name)}</div>
-                <div class="text-xs text-slate-400">${esc(d.category || "Taomlar")}</div>
-                <div class="text-xs font-bold text-emerald-400 mt-0.5">${money(d.price)}</div>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              <button type="button" onclick="openEditModal('${esc(d.id)}')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-bold cursor-pointer">Tahrirlash</button>
-              <button type="button" onclick="toggleAvailable('${esc(d.id)}', ${d.available !== false})" class="px-3 py-1.5 rounded-xl ${d.available !== false ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"} text-xs font-bold cursor-pointer">${d.available !== false ? "Sotuvda" : "Tugagan"}</button>
-              <button type="button" onclick="deleteDish('${esc(d.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer">O‘chirish</button>
+      const listEl = document.getElementById("dishesList");
+      if (!dishesCache.length) {
+        listEl.innerHTML = `<div class="text-xs text-slate-500 text-center py-8">Hozircha taom qo‘shilmagan.</div>`;
+        return;
+      }
+      listEl.innerHTML = dishesCache.map((d) => `
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <img data-dish-img="${esc(d.image || "")}" alt="${esc(d.name)}" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-slate-900 hidden" />
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm truncate">${esc(d.name)}</div>
+              <div class="text-xs text-slate-400">${esc(d.category || "Taomlar")}</div>
+              <div class="text-xs font-bold text-emerald-400 mt-0.5">${money(d.price)}</div>
             </div>
           </div>
-        `).join("")
-        : `<div class="text-xs text-slate-500 text-center py-8">Hozircha taom qo‘shilmagan.</div>`;
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openEditModal('${esc(d.id)}')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-bold cursor-pointer">Tahrirlash</button>
+            <button type="button" onclick="toggleAvailable('${esc(d.id)}', ${d.available !== false})" class="px-3 py-1.5 rounded-xl ${d.available !== false ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"} text-xs font-bold cursor-pointer">${d.available !== false ? "Sotuvda" : "Tugagan"}</button>
+            <button type="button" onclick="deleteDish('${esc(d.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer">O‘chirish</button>
+          </div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll("img[data-dish-img]").forEach((img) => {
+        loadImgWithFallback(img, img.getAttribute("data-dish-img"));
+      });
+    }
+
+    function renderFinanceSummary() {
+      const validOrders = ordersCache.filter((o) => o.status !== "cancelled" && o.status !== "bill_requested" && Number(o.total || 0) > 0);
+      const revenue = validOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+      const expenseSum = expensesCache.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const profit = revenue - expenseSum;
+
+      document.getElementById("kpiRevenue").textContent = money(revenue);
+      document.getElementById("kpiExpenses").textContent = money(expenseSum);
+      const pEl = document.getElementById("kpiProfit");
+      if (profit < 0) {
+        pEl.textContent = "−" + money(Math.abs(profit));
+        pEl.className = "text-xl font-black text-rose-400 mt-1";
+      } else {
+        pEl.textContent = money(profit);
+        pEl.className = "text-xl font-black text-emerald-400 mt-1";
+      }
     }
 
     async function loadOrders() {
-      const { data } = await db.from("orders").select("*").eq("shop_slug", currentShop).order("created_at", { ascending: false }).limit(30);
-      document.getElementById("ordersList").innerHTML = (data || []).length
-        ? data.map((o) => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex justify-between"><div><b>${esc(o.customer_name || "Mijoz")}</b> • Stol: ${esc(o.table_number || "—")}</div><div class="text-emerald-400 font-bold">${money(o.total)}</div></div>`).join("")
+      const { data } = await db.from("orders").select("*").eq("shop_slug", currentShop).order("created_at", { ascending: false }).limit(100);
+      ordersCache = data || [];
+      renderFinanceSummary();
+      document.getElementById("ordersList").innerHTML = ordersCache.length
+        ? ordersCache.map((o) => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex justify-between"><div><b>${esc(o.customer_name || "Mijoz")}</b> • Stol: ${esc(o.table_number || "—")}</div><div class="text-emerald-400 font-bold">${money(o.total)}</div></div>`).join("")
         : `<div class="text-slate-500">Buyurtmalar yo‘q.</div>`;
     }
 
     async function loadExpenses() {
-      const { data } = await db.from("expenses").select("*").eq("shop_slug", currentShop).order("created_at", { ascending: false }).limit(30);
-      document.getElementById("expensesList").innerHTML = (data || []).length
-        ? data.map((e) => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex justify-between"><span>${esc(e.title)}</span><span class="text-rose-400 font-bold">${money(e.amount)}</span></div>`).join("")
+      const { data } = await db.from("expenses").select("*").eq("shop_slug", currentShop).order("created_at", { ascending: false }).limit(100);
+      expensesCache = data || [];
+      renderFinanceSummary();
+      document.getElementById("expensesList").innerHTML = expensesCache.length
+        ? expensesCache.map((e) => `<div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex justify-between"><span>${esc(e.title)}</span><span class="text-rose-400 font-bold">${money(e.amount)}</span></div>`).join("")
         : `<div class="text-slate-500">Xarajatlar yo‘q.</div>`;
     }
 
@@ -426,9 +496,7 @@
     }
 
     async function refreshAll() {
-      await loadDishes();
-      await loadOrders();
-      await loadExpenses();
+      await Promise.all([loadDishes(), loadOrders(), loadExpenses()]);
     }
 
     async function initAdmin() {
